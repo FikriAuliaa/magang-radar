@@ -99,3 +99,22 @@ describe("skills and dedup", () => {
     expect(findDuplicate("PT Acme Indonesia", "Marketing Intern", cands)).toBeNull();
   });
 });
+
+describe("demo data", () => {
+  it("builds consistent fictional data without touching the database", async () => {
+    const { buildDemo } = await import("./demo-data");
+    const demo = buildDemo(new Date("2026-11-27T03:00:00Z"));
+    expect(demo.jobs.length).toBeGreaterThan(8);
+    expect(demo.jobs.every((j) => j.score >= 0 && j.score <= 100)).toBe(true);
+    expect(
+      demo.jobs.find((j) => j.title.startsWith("Senior"))?.scoreBreakdown?.penalties
+        .excluded_keywords,
+    ).toEqual(["senior"]);
+    expect(demo.applications.every((a) => demo.jobs.some((j) => j.id === a.job.id))).toBe(true);
+    expect(demo.insight.gaps.every((g) => !["Python", "SQL"].includes(g.skill))).toBe(true);
+    for (const now of ["2026-11-27T03:00:00Z", "2026-11-27T23:30:00Z"]) {
+      const d = buildDemo(new Date(now));
+      expect(new Date(d.lastRun.startedAt).getTime()).toBeLessThanOrEqual(new Date(now).getTime());
+    }
+  });
+});

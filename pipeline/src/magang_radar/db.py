@@ -100,6 +100,8 @@ class Store(Protocol):
     def update_scores(self, rows: list[tuple[str, float, dict[str, Any]]]) -> None: ...
     def expire_jobs(self, today: date) -> int: ...
     def quality_counts(self, since: datetime) -> QualityCounts: ...
+    def push_subscriptions(self) -> list[dict[str, Any]]: ...
+    def delete_push_subscription(self, endpoint: str) -> None: ...
 
 
 # --------------------------------------------------------------------------- Postgres
@@ -327,6 +329,13 @@ class PgStore:
         assert row
         return QualityCounts(row["touched"], row["missing"], row["stale"])
 
+    def push_subscriptions(self) -> list[dict[str, Any]]:
+        return self._all("select endpoint, keys from push_subscriptions")
+
+    def delete_push_subscription(self, endpoint: str) -> None:
+        with self.conn.transaction():
+            self.conn.execute("delete from push_subscriptions where endpoint = %s", (endpoint,))
+
 
 # --------------------------------------------------------------------------- in-memory
 
@@ -348,6 +357,7 @@ class MemoryStore:
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
     job_sources: list[tuple[str, int, int, str | None]] = field(default_factory=list)
     runs: list[dict[str, Any]] = field(default_factory=list)
+    subscriptions: list[dict[str, Any]] = field(default_factory=list)
     _ids: Iterator[int] = field(default_factory=lambda: itertools.count(1))
 
     @contextmanager
@@ -472,3 +482,9 @@ class MemoryStore:
             if j["triage"] == "new" and j["deadline"] and j["deadline"] < today
         )
         return QualityCounts(len(touched), missing, stale)
+
+    def push_subscriptions(self) -> list[dict[str, Any]]:
+        return list(self.subscriptions)
+
+    def delete_push_subscription(self, endpoint: str) -> None:
+        self.subscriptions = [s for s in self.subscriptions if s["endpoint"] != endpoint]

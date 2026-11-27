@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-status-good: var(--status-good);
+  --color-status-warning: var(--status-warning);
+  --color-status-critical: var(--status-critical);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -49,6 +52,9 @@
 }
 
 :root {
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
   --background: oklch(0.988 0.004 85);
   --foreground: oklch(0.24 0.012 60);
   --card: oklch(1 0 0);
@@ -67,7 +73,7 @@
   --border: oklch(0.91 0.008 80);
   --input: oklch(0.89 0.008 80);
   --ring: oklch(0.47 0.085 172);
-  --chart-1: oklch(0.47 0.085 172);
+  --chart-1: #1f8a70; /* validated: dataviz validate_palette.js, light surface */
   --chart-2: oklch(0.7 0.13 75);
   --chart-3: oklch(0.55 0.1 250);
   --chart-4: oklch(0.6 0.15 30);
@@ -102,7 +108,7 @@
   --border: oklch(0.29 0.007 60);
   --input: oklch(0.32 0.008 60);
   --ring: oklch(0.76 0.1 172);
-  --chart-1: oklch(0.76 0.1 172);
+  --chart-1: #4fb394; /* validated: dark surface */
   --chart-2: oklch(0.8 0.12 80);
   --chart-3: oklch(0.72 0.1 250);
   --chart-4: oklch(0.7 0.15 30);

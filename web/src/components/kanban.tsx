@@ -147,11 +147,12 @@ function AppCard({
 export function Kanban({
   apps,
   readOnly = false,
-  jobHref = (id) => `/jobs/${id}`,
+  jobHrefPrefix = "/jobs/",
 }: {
   apps: ApplicationItem[];
   readOnly?: boolean;
-  jobHref?: (jobId: string) => string;
+  /** Detail link prefix ("/jobs/" or "/demo/jobs/"); a string because this is a Client Component. */
+  jobHrefPrefix?: string;
 }) {
   return (
     <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
@@ -171,7 +172,12 @@ export function Kanban({
             </h2>
             <div className="space-y-2">
               {items.map((a) => (
-                <AppCard key={a.id} app={a} readOnly={readOnly} jobHref={jobHref(a.job.id)} />
+                <AppCard
+                  key={a.id}
+                  app={a}
+                  readOnly={readOnly}
+                  jobHref={`${jobHrefPrefix}${a.job.id}`}
+                />
               ))}
               {items.length === 0 && (
                 <p className="text-muted-foreground px-1 py-3 text-xs">Belum ada.</p>

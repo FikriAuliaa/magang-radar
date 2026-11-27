@@ -184,3 +184,54 @@ def test_email_alert_merges_into_api_job_via_lineage(greenhouse_board):
     assert lineage == {2, 1}  # greenhouse + gmail source ids
     assert res.stats["sources"]["gmail-job-alerts"]["jobs_merged"] == 1
     assert ex.calls == 2  # the email copy never reached the extractor
+
+
+class RecordingNotifier:
+    def __init__(self):
+        self.payloads = []
+
+    def send_all(self, store, payload):
+        self.payloads.append(payload)
+        return {"sent": 1, "removed": 0, "failed": 0}
+
+
+def test_push_sent_once_for_matching_new_jobs(greenhouse_board):
+    store = MemoryStore()
+    srcs = [
+        StaticSource(
+            "greenhouse", "greenhouse", parse_board(greenhouse_board, "Contoh Data", FILTER)
+        )
+    ]
+    n = RecordingNotifier()
+    res = run_pipeline(store, srcs, CountingExtractor(), now=NOW, push_min_score=0, notifier=n)
+    assert len(n.payloads) == 1
+    assert n.payloads[0]["body"].startswith("🎯 2 lowongan baru cocok hari ini")
+    assert res.stats["push"]["sent"] == 1
+
+
+def test_no_push_when_nothing_matches(greenhouse_board):
+    store = MemoryStore()
+    srcs = [
+        StaticSource(
+            "greenhouse", "greenhouse", parse_board(greenhouse_board, "Contoh Data", FILTER)
+        )
+    ]
+    n = RecordingNotifier()
+    res = run_pipeline(store, srcs, CountingExtractor(), now=NOW, push_min_score=101, notifier=n)
+    assert n.payloads == [] and res.stats["push"]["message"] is None
+
+
+def test_push_failure_does_not_fail_run(greenhouse_board):
+    class Broken:
+        def send_all(self, store, payload):
+            raise RuntimeError("push service down")
+
+    srcs = [
+        StaticSource(
+            "greenhouse", "greenhouse", parse_board(greenhouse_board, "Contoh Data", FILTER)
+        )
+    ]
+    res = run_pipeline(
+        MemoryStore(), srcs, CountingExtractor(), now=NOW, push_min_score=0, notifier=Broken()
+    )
+    assert res.status == "success" and "push service down" in res.stats["push"]["error"]

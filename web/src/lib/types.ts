@@ -63,3 +63,26 @@ export type Profile = {
   locations: string[];
   weights: Record<string, number>;
 };
+
+export type InsightData = {
+  windowDays: number;
+  jobsInWindow: number;
+  topSkills: { skill: string; count: number; inProfile: boolean }[];
+  gaps: { skill: string; count: number }[];
+  weekly: { week: string; count: number }[];
+  companies: { company: string; count: number }[];
+  funnel: {
+    saved: number;
+    applied: number;
+    interview: number;
+    offer: number;
+    rejected: number;
+    responded: number;
+  };
+  runs: {
+    startedAt: string;
+    status: RunSummary["status"];
+    jobsNew: number;
+    durationSec: number | null;
+  }[];
+};

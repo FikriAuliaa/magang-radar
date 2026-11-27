@@ -19,7 +19,7 @@ from .dedup import WINDOW_DAYS, find_duplicate, make_dedup_key
 from .extract import BudgetExhausted, ExtractedJob, ExtractionError, Extractor
 from .models import Profile, RawItem, ScoreInput
 from .normalize import country_from_location, normalize_company, normalize_skills
-from .notify import TopJob, build_message
+from .notify import Notifier, TopJob, build_message
 from .quality import QualityInputs, run_checks
 from .score import WIB, score_job
 from .sources.base import Source
@@ -167,6 +167,7 @@ def run_pipeline(
     now: datetime | None = None,
     push_min_score: float = 60,
     llm_usage: Any = None,
+    notifier: Notifier | None = None,
 ) -> RunResult:
     run_id, started_at = store.start_run()
     now = now or started_at
@@ -250,19 +251,25 @@ def run_pipeline(
         if quality["status"] == "fail":
             status = "partial"
 
-        # Notification preview (sending lands in phase 5).
+        # Notify: one push summarising today's matches (never for an empty day).
         matches = sorted(
             (j for j in new_jobs if j.score >= push_min_score), key=lambda j: j.score, reverse=True
         )
+        message = build_message(len(matches), matches[0]) if matches else None
+        push: dict[str, Any] = {"matches": len(matches), "message": message, "sent": 0}
+        if message and notifier is not None:
+            try:
+                push.update(
+                    notifier.send_all(store, {"title": "MagangRadar", "body": message, "url": "/"})
+                )
+            except Exception as exc:  # a push outage must not fail the run
+                log.exception("push notification failed")
+                push["error"] = str(exc)
         extra = {
             "deferred_by_budget": deferred,
             "expired": expired,
             "rescored": len(rescored),
-            "push": {
-                "matches": len(matches),
-                "message": build_message(len(matches), matches[0]) if matches else None,
-                "sent": False,
-            },
+            "push": push,
         }
     except Exception as exc:
         status = "failed"

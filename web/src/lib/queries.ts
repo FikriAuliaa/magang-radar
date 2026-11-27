@@ -4,7 +4,16 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import type { ScoreBreakdown } from "./score";
-import type { ApplicationItem, JobDetail, JobListItem, Profile, RunSummary, Stage } from "./types";
+import { skillInsights } from "./insight";
+import type {
+  ApplicationItem,
+  InsightData,
+  JobDetail,
+  JobListItem,
+  Profile,
+  RunSummary,
+  Stage,
+} from "./types";
 import { requireAuth } from "./auth";
 
 type Row = Record<string, unknown>;
@@ -150,5 +159,80 @@ export async function getProfile(): Promise<Profile> {
     excludedKeywords: (r.excluded_keywords as string[]) ?? [],
     locations: (r.locations as string[]) ?? [],
     weights: (r.weights as Record<string, number>) ?? {},
+  };
+}
+
+const WINDOW_DAYS = 30;
+
+export async function getInsight(): Promise<InsightData> {
+  await requireAuth();
+  const since = sql`now() - make_interval(days => ${WINDOW_DAYS})`;
+  const [skills, weekly, companies, funnel, runs, totals, profile] = await Promise.all([
+    db().execute(sql`
+      select skill, count(*)::int as count
+      from jobs, unnest(skills) as skill
+      where first_seen_at >= ${since}
+      group by skill order by count desc, skill limit 40`),
+    db().execute(sql`
+      select to_char(date_trunc('week', first_seen_at at time zone 'Asia/Jakarta'), 'YYYY-MM-DD') as week,
+             count(*)::int as count
+      from jobs where first_seen_at >= now() - interval '12 weeks'
+      group by 1 order by 1`),
+    db().execute(sql`
+      select company, count(*)::int as count from jobs
+      where first_seen_at >= ${since} and coalesce(company, '') <> ''
+      group by company order by count desc, company limit 8`),
+    db().execute(sql`
+      with reached as (
+        select a.id,
+          bool_or(e.to_stage = 'applied' or a.applied_at is not null) as applied,
+          bool_or(e.to_stage in ('interview', 'offer')) as interview,
+          bool_or(e.to_stage = 'offer') as offer,
+          bool_or(e.to_stage = 'rejected') as rejected
+        from applications a left join application_events e on e.application_id = a.id
+        group by a.id)
+      select count(*)::int as saved,
+        count(*) filter (where applied)::int as applied,
+        count(*) filter (where interview)::int as interview,
+        count(*) filter (where offer)::int as offer,
+        count(*) filter (where rejected)::int as rejected,
+        count(*) filter (where applied and (interview or offer or rejected))::int as responded
+      from reached`),
+    db().execute(sql`
+      select started_at, status, coalesce((stats->'totals'->>'jobs_new')::int, 0) as jobs_new,
+             extract(epoch from finished_at - started_at)::int as duration_sec
+      from pipeline_runs order by started_at desc limit 30`),
+    db().execute(sql`select count(*)::int as n from jobs where first_seen_at >= ${since}`),
+    db().execute(sql`select skills from profile where id = 1`),
+  ]);
+  const f = funnel.rows[0] ?? {};
+  return {
+    windowDays: WINDOW_DAYS,
+    jobsInWindow: Number(totals.rows[0]?.n ?? 0),
+    ...skillInsights(
+      skills.rows.map((r) => ({ skill: r.skill as string, count: Number(r.count) })),
+      (profile.rows[0]?.skills as string[]) ?? [],
+    ),
+    weekly: weekly.rows.map((r) => ({ week: r.week as string, count: Number(r.count) })),
+    companies: companies.rows.map((r) => ({
+      company: r.company as string,
+      count: Number(r.count),
+    })),
+    funnel: {
+      saved: Number(f.saved ?? 0),
+      applied: Number(f.applied ?? 0),
+      interview: Number(f.interview ?? 0),
+      offer: Number(f.offer ?? 0),
+      rejected: Number(f.rejected ?? 0),
+      responded: Number(f.responded ?? 0),
+    },
+    runs: runs.rows
+      .map((r) => ({
+        startedAt: iso(r.started_at)!,
+        status: r.status as RunSummary["status"],
+        jobsNew: Number(r.jobs_new),
+        durationSec: r.duration_sec == null ? null : Number(r.duration_sec),
+      }))
+      .reverse(),
   };
 }

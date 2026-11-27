@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PushSettings } from "@/components/push-settings";
 import { SettingsForm } from "@/components/settings-form";
 import { BlockSkeleton } from "@/components/skeletons";
 import { getProfile } from "@/lib/queries";
@@ -22,12 +23,11 @@ export default function SettingsPage() {
       <section className="grid gap-4 border-t pt-6 md:grid-cols-[14rem_1fr] md:gap-8">
         <div className="space-y-1">
           <h2 className="font-medium">Notifikasi</h2>
-          <p className="text-muted-foreground text-sm">Segera hadir.</p>
+          <p className="text-muted-foreground text-sm">
+            Dikirim tiap pagi setelah pipeline jalan, kalau ada lowongan baru yang cocok.
+          </p>
         </div>
-        <p className="text-muted-foreground text-sm">
-          Nanti kamu bisa menerima notifikasi setiap pagi saat ada lowongan yang cocok. Di iPhone,
-          notifikasi hanya jalan setelah situs ini ditambahkan lewat “Add to Home Screen”.
-        </p>
+        <PushSettings />
       </section>
     </div>
   );

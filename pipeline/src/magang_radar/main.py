@@ -19,6 +19,7 @@ import yaml
 
 from .db import MemoryStore, PgStore, Store, connect
 from .extract import Extractor, HeuristicExtractor, LLMExtractor
+from .notify import Notifier
 from .sources.base import Source, TitleFilter
 from .sources.gmail_imap import GmailSource, Splitter, load_rules, since_date
 from .sources.greenhouse import GreenhouseSource
@@ -135,6 +136,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         llm = LLMExtractor.from_env(max_calls=int(os.environ.get("MAX_LLM_CALLS") or 150))
         extractor, llm_usage, splitter = llm, llm.usage, llm.split_email
 
+    notifier = None
+    if not args.dry_run and os.environ.get("VAPID_PRIVATE_KEY") and os.environ.get("VAPID_SUBJECT"):
+        notifier = Notifier(os.environ["VAPID_PRIVATE_KEY"], os.environ["VAPID_SUBJECT"])
+    elif not args.dry_run:
+        log.warning("VAPID_PRIVATE_KEY/VAPID_SUBJECT not set, push notifications disabled")
+
     from .pipeline import run_pipeline
 
     try:
@@ -150,6 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             extractor,
             push_min_score=float(os.environ.get("PUSH_MIN_SCORE") or 60),
             llm_usage=llm_usage,
+            notifier=notifier,
         )
     finally:
         if pg is not None:

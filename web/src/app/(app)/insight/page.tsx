@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { InsightView } from "@/components/insight-view";
+import { BlockSkeleton } from "@/components/skeletons";
+import { getInsight } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Insight" };
 
+async function Content() {
+  return <InsightView data={await getInsight()} />;
+}
+
 export default function InsightPage() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Insight</h1>
-      <p className="text-muted-foreground text-sm">
-        Segera hadir: skill yang paling dicari, tren lowongan per minggu, dan perjalanan lamaranmu.
-      </p>
-    </div>
+    <Suspense fallback={<BlockSkeleton className="h-[40rem]" />}>
+      <Content />
+    </Suspense>
   );
 }

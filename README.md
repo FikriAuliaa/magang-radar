@@ -41,7 +41,9 @@ structured output validated by pydantic, capped by `MAX_LLM_CALLS`, cached per `
 → **normalize** (company, title, canonical skills, country from location) → **dedup** (same company + rapidfuzz
 `token_set_ratio ≥ 90` within 30 days; duplicates add a `job_sources` lineage row) → **score**
 (0–100 with a stored breakdown) → **quality checks** → run summary in `pipeline_runs`.
-A failing source makes the run `partial`, never aborts it.
+A failing source makes the run `partial`, never aborts it. If new jobs score at least
+`PUSH_MIN_SCORE`, one Web Push summary goes to every subscribed device (`notify.py`,
+VAPID); subscriptions the push service reports as gone (404/410) are deleted.
 
 **Gmail alerts.** LinkedIn, JobStreet, Glints and Kalibrr alerts land in one Gmail label
 (`GMAIL_LABEL`). Each email is split into job "cards" (a job link plus its title, company,
@@ -73,6 +75,12 @@ Next.js 16 (App Router, Cache Components) reading the same Postgres. Pages: **Ha
 **Tracker** (5-stage kanban; every move writes `application_events`), **Pengaturan**
 (profile + weights; saving re-scores all new jobs), **Tambah manual** (paste text and/or a
 screenshot → Claude extracts fields → review → saved through the same dedup + scoring).
+
+**Insight** charts the most-requested skills (and gaps vs. the profile), jobs per week,
+busiest companies, the application funnel with response rate, and pipeline run history.
+**PWA**: `public/manifest.webmanifest` + `public/sw.js` (push + notification click);
+devices subscribe from Pengaturan. **`/demo`** is a public, read-only copy of the app
+built from fictional data in `src/lib/demo-data.ts`; it never touches the database.
 
 Auth is single-user: `ADMIN_PASSWORD` → signed JWT cookie (`jose`), checked in
 `src/proxy.ts` (Next 16's name for middleware) and again in every Server Action.
