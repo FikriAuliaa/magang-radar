@@ -1,0 +1,77 @@
+name: Daily pipeline
+
+on:
+  schedule:
+    - cron: "0 23 * * *" # 23:00 UTC = 06:00 WIB
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Which source to run"
+        type: choice
+        options: [all, gmail, greenhouse, lever]
+        default: all
+      gmail_since:
+        description: "Backfill alert emails since YYYY-MM-DD (empty = since last run)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Dry run (no DB writes, no push)"
+        type: boolean
+        default: false
+
+# Never run two pipelines at once; a manual run waits for the scheduled one.
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Ingest, extract, score, notify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      GMAIL_LABEL: ${{ vars.GMAIL_LABEL || 'job-alerts' }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+      PUSH_MIN_SCORE: ${{ vars.PUSH_MIN_SCORE || '60' }}
+      MAX_LLM_CALLS: ${{ vars.MAX_LLM_CALLS || '150' }}
+      TZ: Asia/Jakarta
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Run pipeline
+        env:
+          # Inputs pass through env (never interpolated into the script) and are validated.
+          IN_SOURCE: ${{ inputs.source }}
+          IN_GMAIL_SINCE: ${{ inputs.gmail_since }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          case "$IN_SOURCE" in
+            ""|all) ;;
+            gmail|greenhouse|lever) args+=(--source "$IN_SOURCE") ;;
+            *) echo "invalid source: $IN_SOURCE" >&2; exit 2 ;;
+          esac
+          if [ -n "$IN_GMAIL_SINCE" ]; then
+            [[ "$IN_GMAIL_SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "invalid date" >&2; exit 2; }
+            args+=(--gmail-since "$IN_GMAIL_SINCE")
+          fi
+          [ "$IN_DRY_RUN" = "true" ] && args+=(--dry-run)
+          uv run python -m magang_radar.main "${args[@]}"
