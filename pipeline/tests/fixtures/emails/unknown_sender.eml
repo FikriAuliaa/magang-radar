@@ -1,0 +1,24 @@
+From: Promo <promo@toko-online.example>
+To: pengguna@example.com
+Subject: Diskon 50%
+Date: Thu, 26 Nov 2026 07:15:00 +0700
+Message-ID: <unknown_sender@fixture.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============8638900339200608937=="
+
+--===============8638900339200608937==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Versi teks tidak tersedia.
+
+--===============8638900339200608937==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><a href=3D'https://toko-online.example/jobs/view/1'>Bukan lowonga=
+n</a></body></html>
+
+--===============8638900339200608937==--

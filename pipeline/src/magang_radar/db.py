@@ -7,7 +7,10 @@ implements the same interface in memory for ``--dry-run`` and tests.
 
 from __future__ import annotations
 
+import contextlib
 import itertools
+import logging
+import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
@@ -17,12 +20,15 @@ from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
 import psycopg
+from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from .dedup import Candidate
 from .models import Profile, RawItem, ScoreInput
 from .score import DEFAULT_WEIGHTS
+
+log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Profile(
     skills=["Python", "SQL", "PostgreSQL", "ETL", "Data Engineering", "Machine Learning", "LLM"],
@@ -107,8 +113,45 @@ def connect(url: str) -> psycopg.Connection[dict[str, Any]]:
 
 
 class PgStore:
-    def __init__(self, conn: psycopg.Connection[dict[str, Any]]):
-        self.conn = conn
+    """Plain-SQL store. Survives Neon dropping idle connections (scale-to-zero, pooler
+    timeouts): before use, a connection idle for > ``PING_AFTER_S`` is pinged and
+    transparently replaced if it is gone. Never reconnects inside a transaction."""
+
+    PING_AFTER_S = 20.0
+
+    def __init__(self, conn: psycopg.Connection[dict[str, Any]], url: str | None = None):
+        self._conn = conn
+        self._url = url
+        self._last_used = time.monotonic()
+
+    @property
+    def conn(self) -> psycopg.Connection[dict[str, Any]]:
+        c = self._conn
+        if c.closed or c.broken:
+            c = self._reconnect()
+        elif (
+            c.info.transaction_status == TransactionStatus.IDLE
+            and time.monotonic() - self._last_used > self.PING_AFTER_S
+        ):
+            try:
+                c.execute("select 1")
+            except psycopg.OperationalError:
+                c = self._reconnect()
+        self._last_used = time.monotonic()
+        return c
+
+    def _reconnect(self) -> psycopg.Connection[dict[str, Any]]:
+        if not self._url:
+            raise psycopg.OperationalError("database connection lost and no URL to reconnect")
+        log.warning("database connection lost, reconnecting")
+        with contextlib.suppress(Exception):
+            self._conn.close()
+        self._conn = connect(self._url)
+        return self._conn
+
+    def close(self) -> None:
+        with contextlib.suppress(Exception):
+            self._conn.close()
 
     def transaction(self) -> Any:
         return self.conn.transaction()
@@ -149,6 +192,13 @@ class PgStore:
         return {name: int(s.get("fetched", 0)) for name, s in sources.items()}
 
     def start_run(self) -> tuple[int, datetime]:
+        with self.conn.transaction():
+            # A run killed mid-way (timeout, crash) never finishes; close it out.
+            self.conn.execute(
+                "update pipeline_runs set status = 'failed', finished_at = now(), "
+                "error = 'abandoned: run did not finish' "
+                "where status = 'running' and started_at < now() - interval '1 hour'"
+            )
         row = self._one("insert into pipeline_runs default values returning id, started_at")
         assert row
         return row["id"], row["started_at"]

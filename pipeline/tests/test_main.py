@@ -28,7 +28,15 @@ def test_llm_run_requires_api_key(no_env):
     assert cli.main(["--dry-run"]) == 2
 
 
-def test_build_sources_respects_selection():
+def test_build_sources_respects_selection(monkeypatch):
+    monkeypatch.delenv("GMAIL_ADDRESS", raising=False)
     assert [s.name for s in cli.build_sources("lever", [])] == ["lever"]
     assert [s.name for s in cli.build_sources(None, [])] == ["greenhouse", "lever"]
     assert cli.build_sources("gmail", []) == []
+    monkeypatch.setenv("GMAIL_ADDRESS", "someone@example.com")
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    assert [s.name for s in cli.build_sources(None, [])] == [
+        "gmail-job-alerts",
+        "greenhouse",
+        "lever",
+    ]

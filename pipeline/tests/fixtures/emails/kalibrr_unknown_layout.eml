@@ -1,0 +1,24 @@
+From: Kalibrr <jobs@kalibrr.com>
+To: pengguna@example.com
+Subject: Lowongan baru untukmu
+Date: Thu, 26 Nov 2026 07:15:00 +0700
+Message-ID: <kalibrr_unknown_layout@fixture.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============3945990162477362898=="
+
+--===============3945990162477362898==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Versi teks tidak tersedia.
+
+--===============3945990162477362898==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Lowongan minggu ini:</p><p>Data Intern - PT Rekaan Kalibrr - S=
+urabaya</p><p>QA Intern - PT Contoh Lain - Remote</p></body></html>
+
+--===============3945990162477362898==--

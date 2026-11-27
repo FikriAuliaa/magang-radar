@@ -148,3 +148,39 @@ def test_empty_source_result():
         MemoryStore(), [StaticSource("lever", "lever", FetchResult())], CountingExtractor(), now=NOW
     )
     assert res.status == "success"
+
+
+def test_email_alert_merges_into_api_job_via_lineage(greenhouse_board):
+    """A LinkedIn alert for a job already ingested from Greenhouse adds lineage, not a new job."""
+    import re
+
+    from magang_radar.sources.gmail_imap import EmailMeta, JobCard, SenderRule, card_to_item
+
+    rule = SenderRule(platform="linkedin", job_link=re.compile(r"jobs/view/(\d+)"), layout="dot")
+    card = JobCard(
+        title="Data Engineering Intern",
+        company="PT Contoh Data Indonesia",  # normalizes to the same company as "Contoh Data"
+        location="Jakarta, Indonesia",
+        remote=False,
+        url="https://www.linkedin.com/jobs/view/4100000009",
+        job_id="4100000009",
+        lines=["Data Engineering Intern", "PT Contoh Data Indonesia · Jakarta, Indonesia"],
+        html="",
+    )
+    email_item = card_to_item(card, rule, EmailMeta("<m@x>", "alert", "a@linkedin.com", NOW))
+    store = MemoryStore()
+    srcs = [
+        StaticSource(
+            "greenhouse", "greenhouse", parse_board(greenhouse_board, "Contoh Data", FILTER)
+        ),
+        StaticSource("email", "gmail-job-alerts", FetchResult(items=[email_item], fetched=1)),
+    ]
+    ex = CountingExtractor()
+    res = run_pipeline(store, srcs, ex, now=NOW)
+
+    de = [jid for jid, j in store.jobs.items() if j["title"] == "Data Engineering Intern"]
+    assert len(de) == 1
+    lineage = {sid for jid, _rid, sid, _url in store.job_sources if jid == de[0]}
+    assert lineage == {2, 1}  # greenhouse + gmail source ids
+    assert res.stats["sources"]["gmail-job-alerts"]["jobs_merged"] == 1
+    assert ex.calls == 2  # the email copy never reached the extractor

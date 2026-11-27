@@ -122,3 +122,17 @@ def test_heuristic_extractor_uses_hints():
     assert job.is_paid is True
     assert {"Python", "SQL"} <= set(job.skills)
     assert job.url == ITEM.url
+
+
+def test_split_email_returns_stubs_and_counts_budget():
+    from magang_radar.extract import EmailJobList, EmailJobStub
+
+    stubs = EmailJobList(
+        jobs=[EmailJobStub(title="Data Intern", company="X", location=None, url=None, snippet=None)]
+    )
+    ex = LLMExtractor(client=fake_client(response(parsed=stubs)), max_calls=1)  # type: ignore[arg-type]
+    assert ex.split_email("email text") == [
+        {"title": "Data Intern", "company": "X", "location": None, "url": None, "snippet": None}
+    ]
+    assert ex.split_email("again") == []  # budget exhausted -> no call
+    assert ex.usage.calls == 1

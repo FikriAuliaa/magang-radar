@@ -31,16 +31,24 @@ uv run python -m magang_radar.main --dry-run --no-llm   # live APIs, heuristic e
 uv run python -m magang_radar.main --dry-run            # same, with LLM extraction
 uv run python -m magang_radar.main                      # full run, writes to Postgres
 uv run python -m magang_radar.main --source lever       # one source only
+uv run python -m magang_radar.main --gmail-since 2026-11-01   # backfill alert emails
 ```
 
-Stages: **ingest** (Greenhouse/Lever public APIs, boards in `pipeline/config/companies.yaml`;
-a cheap title filter keeps internship-like roles) → **pre-LLM dedup** (API sources already
+Stages: **ingest** (Gmail job-alert emails over IMAP, plus Greenhouse/Lever public APIs with
+boards in `pipeline/config/companies.yaml` and a cheap title filter for internship-like roles) → **pre-LLM dedup** (API sources already
 give title + company, so repeats are merged without an LLM call) → **extract** (Claude Haiku,
 structured output validated by pydantic, capped by `MAX_LLM_CALLS`, cached per `content_hash`)
 → **normalize** (company, title, canonical skills) → **dedup** (same company + rapidfuzz
 `token_set_ratio ≥ 90` within 30 days; duplicates add a `job_sources` lineage row) → **score**
 (0–100 with a stored breakdown) → **quality checks** → run summary in `pipeline_runs`.
 A failing source makes the run `partial`, never aborts it.
+
+**Gmail alerts.** LinkedIn, JobStreet, Glints and Kalibrr alerts land in one Gmail label
+(`GMAIL_LABEL`). Each email is split into job "cards" (a job link plus its title, company,
+location and salary lines) using per-sender rules in `pipeline/config/email_senders.yaml`;
+emails from a known sender with an unrecognised layout are split by the LLM instead (max 5
+per run). Platform websites are never fetched: data from them comes only from the owner's
+own alert emails.
 
 ### Database (Neon Postgres + Drizzle)
 

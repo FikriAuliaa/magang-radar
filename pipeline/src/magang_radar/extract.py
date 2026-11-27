@@ -19,6 +19,7 @@ from datetime import date
 from typing import Protocol
 
 import anthropic
+from pydantic import BaseModel, Field
 
 from .models import ExtractedJob, RawItem, WorkType
 from .normalize import detect_skills, normalize_skills
@@ -48,6 +49,25 @@ canonical names, no soft skills, at most 15.
 requirements, using only facts from the posting.
 - url: an application or posting URL that appears in the text, else null.
 """
+
+
+SPLIT_PROMPT = """\
+You receive the text of one job-alert email. List every distinct job posting it \
+advertises. Use only what the email states; never invent companies or locations. \
+Ignore ads, tips, navigation and footer links. Return an empty list if it lists no jobs.
+"""
+
+
+class EmailJobStub(BaseModel):
+    title: str = Field(description="Job title as written")
+    company: str | None = Field(description="Hiring company, null if not stated")
+    location: str | None = Field(description="Location as written, null if not stated")
+    url: str | None = Field(description="Link to the job if present in the text")
+    snippet: str | None = Field(description="Other details stated for this job, e.g. salary")
+
+
+class EmailJobList(BaseModel):
+    jobs: list[EmailJobStub]
 
 
 class ExtractionError(Exception):
@@ -127,9 +147,34 @@ class LLMExtractor:
             raise ExtractionError(f"no structured output (stop_reason={resp.stop_reason})")
         return resp.parsed_output
 
+    def split_email(self, text: str) -> list[dict]:
+        """Split an alert email with an unknown layout into job stubs (counts toward the cap)."""
+        if self.usage.calls >= self.max_calls:
+            return []
+        self.usage.calls += 1
+        try:
+            resp = self.client.messages.parse(
+                model=self.model,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                system=SPLIT_PROMPT,
+                messages=[{"role": "user", "content": truncate(text, 12_000)}],
+                output_format=EmailJobList,
+                output_config={"effort": "low"},
+            )
+        except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
+            self.usage.failures += 1
+            log.warning("email split failed: %s", exc)
+            return []
+        self.usage.input_tokens += resp.usage.input_tokens
+        self.usage.output_tokens += resp.usage.output_tokens
+        if resp.parsed_output is None:
+            self.usage.failures += 1
+            return []
+        return [j.model_dump() for j in resp.parsed_output.jobs]
+
 
 _INTERN_RE = re.compile(r"\b(intern(ship)?s?|magang|co-?op|trainee|apprentice(ship)?)\b", re.I)
-_PAID_RE = re.compile(r"\b(paid|stipend|salary|allowance|uang saku|gaji)\b", re.I)
+_PAID_RE = re.compile(r"\b(paid|stipend|salary|allowance|uang saku|gaji)\b|\bRp\.?\s?\d", re.I)
 
 
 class HeuristicExtractor:

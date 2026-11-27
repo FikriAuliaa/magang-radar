@@ -1,4 +1,8 @@
-"""Pipeline entrypoint: python -m magang_radar.main [--dry-run] [--source X] [--no-llm]."""
+"""Pipeline entrypoint.
+
+python -m magang_radar.main [--dry-run] [--source gmail|greenhouse|lever] [--no-llm]
+                            [--gmail-since YYYY-MM-DD]
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,7 @@ import logging
 import os
 import sys
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -15,6 +20,7 @@ import yaml
 from .db import MemoryStore, PgStore, Store, connect
 from .extract import Extractor, HeuristicExtractor, LLMExtractor
 from .sources.base import Source, TitleFilter
+from .sources.gmail_imap import GmailSource, Splitter, load_rules, since_date
 from .sources.greenhouse import GreenhouseSource
 from .sources.lever import LeverSource
 
@@ -40,25 +46,50 @@ def load_dotenv(path: Path) -> None:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="magang_radar", description=__doc__)
+    parser = argparse.ArgumentParser(prog="magang_radar", description="MagangRadar pipeline")
     parser.add_argument("--dry-run", action="store_true", help="do not write to DB or send push")
     parser.add_argument("--source", choices=SOURCES, help="run only one source")
+    parser.add_argument("--no-llm", action="store_true", help="heuristic extractor, no LLM")
     parser.add_argument(
-        "--no-llm", action="store_true", help="skip LLM calls (heuristic extractor)"
+        "--gmail-since",
+        type=date.fromisoformat,
+        help="read alert emails since YYYY-MM-DD (default: last successful run, else 3 days)",
     )
     return parser.parse_args(argv)
 
 
-def build_sources(selected: str | None, excluded_keywords: list[str]) -> list[Source]:
+def build_sources(
+    selected: str | None,
+    excluded_keywords: list[str],
+    *,
+    gmail_since: date | None = None,
+    splitter: Splitter | None = None,
+) -> list[Source]:
     cfg = yaml.safe_load((CONFIG_DIR / "companies.yaml").read_text()) or {}
     title_filter = TitleFilter(cfg.get("title_include") or [], excluded_keywords)
     sources: list[Source] = []
+    if selected in (None, "gmail"):
+        address, password = os.environ.get("GMAIL_ADDRESS"), os.environ.get("GMAIL_APP_PASSWORD")
+        if address and password:
+            rules = load_rules(yaml.safe_load((CONFIG_DIR / "email_senders.yaml").read_text()))
+            sources.append(
+                GmailSource(
+                    address,
+                    password,
+                    os.environ.get("GMAIL_LABEL") or "job-alerts",
+                    rules,
+                    # Alerts are already personalised: only drop excluded keywords.
+                    TitleFilter([], excluded_keywords),
+                    since=gmail_since or since_date(None),
+                    splitter=splitter,
+                )
+            )
+        else:
+            log.warning("GMAIL_ADDRESS/GMAIL_APP_PASSWORD not set, skipping gmail source")
     if selected in (None, "greenhouse") and cfg.get("greenhouse"):
         sources.append(GreenhouseSource(cfg["greenhouse"], title_filter))
     if selected in (None, "lever") and cfg.get("lever"):
         sources.append(LeverSource(cfg["lever"], title_filter))
-    if selected in (None, "gmail"):
-        log.info("gmail source not implemented yet (phase 3), skipping")
     return sources
 
 
@@ -77,7 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     db_url = os.environ.get("DATABASE_URL")
-    conn = None
+    pg: PgStore | None = None
     store: Store
     if args.dry_run:
         # Dry run: read the real profile if a DB is configured, but write only to memory.
@@ -89,11 +120,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not db_url:
             log.error("DATABASE_URL is not set (use --dry-run to run without a database)")
             return 2
-        conn = connect(db_url)
-        store = PgStore(conn)
+        pg = PgStore(connect(db_url), url=db_url)
+        store = pg
 
     extractor: Extractor
     llm_usage = None
+    splitter: Splitter | None = None
     if args.no_llm:
         extractor = HeuristicExtractor()
     else:
@@ -101,21 +133,27 @@ def main(argv: Sequence[str] | None = None) -> int:
             log.error("ANTHROPIC_API_KEY is not set (use --no-llm to skip extraction)")
             return 2
         llm = LLMExtractor.from_env(max_calls=int(os.environ.get("MAX_LLM_CALLS") or 150))
-        extractor, llm_usage = llm, llm.usage
+        extractor, llm_usage, splitter = llm, llm.usage, llm.split_email
 
     from .pipeline import run_pipeline
 
     try:
+        gmail_since = args.gmail_since or since_date(store.last_success_started_at())
         result = run_pipeline(
             store,
-            build_sources(args.source, store.get_profile().excluded_keywords),
+            build_sources(
+                args.source,
+                store.get_profile().excluded_keywords,
+                gmail_since=gmail_since,
+                splitter=splitter,
+            ),
             extractor,
             push_min_score=float(os.environ.get("PUSH_MIN_SCORE") or 60),
             llm_usage=llm_usage,
         )
     finally:
-        if conn is not None:
-            conn.close()
+        if pg is not None:
+            pg.close()
 
     if args.dry_run and isinstance(store, MemoryStore):
         top = sorted(store.jobs.values(), key=lambda j: j["score"], reverse=True)[:10]

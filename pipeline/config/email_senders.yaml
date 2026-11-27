@@ -1,2 +1,37 @@
-# Known job-alert senders (filled in phase 3)
-senders: []
+# Job-alert senders recognised in the Gmail label (GMAIL_LABEL, default "job-alerts").
+#
+# Each alert email lists several jobs as "cards": a link to the job plus a few lines
+# of text (title, company, location, salary). `job_link` is a regex matching the job
+# links; an optional capture group yields a stable job id. `layout` says how the
+# lines after the title are arranged:
+#   dot      -> "Company · Location (workplace)"           (LinkedIn)
+#   lines    -> "Company", "Location", optional salary...  (JobStreet, Glints, Kalibrr)
+#
+# Data from these platforms comes ONLY from alert emails sent to the owner's inbox.
+# Their websites are never fetched or scraped.
+
+senders:
+  - platform: linkedin
+    from: [jobalerts-noreply@linkedin.com]
+    job_link: 'linkedin\.com/(?:comm/)?jobs/view/(\d+)'
+    canonical_url: "https://www.linkedin.com/jobs/view/{id}"
+    layout: dot
+
+  - platform: jobstreet
+    from_domains: [jobstreet.com]
+    # Click-tracking links; no stable id in the URL, so the id is derived from the card.
+    job_link: 'url\.jobstreet\.com/uni/'
+    layout: lines
+
+  - platform: glints
+    from_domains: [glints.com]
+    job_link: 'glints\.com/(?:[a-z]{2}/)?(?:[a-z]{2}/)?opportunities/jobs/[^/?#]+/([0-9a-f-]{36})'
+    canonical_url: "https://glints.com/id/opportunities/jobs/x/{id}"
+    layout: lines
+
+  - platform: kalibrr
+    from_domains: [kalibrr.com]
+    # No sample email yet: unmatched layouts fall back to LLM splitting.
+    job_link: 'kalibrr\.com/.*?/jobs/(\d+)'
+    canonical_url: "https://www.kalibrr.com/c/x/jobs/{id}"
+    layout: lines
