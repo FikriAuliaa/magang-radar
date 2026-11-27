@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { JobListItem } from "@/lib/types";
-import { JobRow } from "./job-row";
+import { JobCard } from "./job-card";
 
 /** The "Hari ini" list, shared by / and /demo. */
 export function TodayView({
@@ -12,6 +12,7 @@ export function TodayView({
   jobs,
   total,
   moreHref,
+  emptyHint,
   hrefFor,
   actionsFor,
 }: {
@@ -20,6 +21,7 @@ export function TodayView({
   jobs: JobListItem[];
   total?: number;
   moreHref?: string | null;
+  emptyHint?: ReactNode;
   hrefFor: (job: JobListItem) => string;
   actionsFor?: (job: JobListItem) => ReactNode;
 }) {
@@ -27,29 +29,30 @@ export function TodayView({
   return (
     <div className="space-y-5">
       <header className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight">Hari ini</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hari ini</h1>
         {intro}
       </header>
       {filters}
       {jobs.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed px-6 py-10 text-center text-sm">
-          Tidak ada lowongan yang cocok dengan filter ini.
-        </p>
+        <div className="bg-card text-muted-foreground rounded-xl border border-dashed px-6 py-12 text-center text-sm">
+          <p>Belum ada lowongan yang cocok.</p>
+          {emptyHint && <p className="mt-1">{emptyHint}</p>}
+        </div>
       ) : (
         <section aria-label={`${count} lowongan`}>
-          <ul className="bg-card divide-y rounded-lg border">
+          <ul className="grid grid-cols-1 gap-3">
             {jobs.map((job) => (
-              <JobRow key={job.id} job={job} href={hrefFor(job)} actions={actionsFor?.(job)} />
+              <JobCard key={job.id} job={job} href={hrefFor(job)} actions={actionsFor?.(job)} />
             ))}
           </ul>
           {moreHref && (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-5 flex justify-center">
               <Link
                 href={moreHref}
                 scroll={false}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
+                className={buttonVariants({ variant: "outline" })}
               >
-                Tampilkan lagi · {jobs.length} dari {count}
+                Tampilkan lebih banyak · {jobs.length} dari {count}
               </Link>
             </div>
           )}

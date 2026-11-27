@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { Logo } from "./logo";
 import { NavLinks, NavLinksView } from "./nav-links";
 
 export type NavItem = { href: string; label: string; icon: ReactNode };
@@ -33,11 +34,10 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh flex-col">
       {banner}
-      <header className="bg-background/90 sticky top-0 z-30 border-b backdrop-blur">
+      <header className="bg-card/90 sticky top-0 z-30 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center gap-6 px-4">
-          <Link href={base || "/"} className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="bg-primary size-2.5 rounded-full" aria-hidden />
-            MagangRadar
+          <Link href={base || "/"}>
+            <Logo />
           </Link>
           <nav className="hidden gap-1 md:flex">
             <Suspense fallback={<NavLinksView items={items} variant="top" pathname={null} />}>
@@ -46,7 +46,7 @@ export function AppShell({
           </nav>
           <div className="ml-auto flex items-center gap-1">
             {!base && (
-              <Link href="/add" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link href="/add" className={buttonVariants({ size: "sm" })}>
                 <Plus className="size-4" />
                 Tambah
               </Link>
@@ -67,7 +67,7 @@ export function AppShell({
         </div>
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-6 pb-24 md:pb-12">{children}</main>
-      <nav className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="bg-card/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-md grid-cols-4">
           <Suspense fallback={<NavLinksView items={items} variant="bottom" pathname={null} />}>
             <NavLinks items={items} variant="bottom" />

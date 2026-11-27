@@ -132,8 +132,8 @@ export function AddForm() {
 
   if (saveState.status === "ok") {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
+      <div className="bg-card space-y-4 rounded-xl border p-5 sm:p-6">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           {saveState.merged ? "Sudah ada, sumbernya ditambahkan" : "Lowongan tersimpan"}
         </h1>
         <p className="text-muted-foreground">
@@ -156,10 +156,12 @@ export function AddForm() {
   if (extractState.status === "ok") {
     const x = extractState.extracted;
     return (
-      <form action={saveAction} className="space-y-6">
+      <form action={saveAction} className="bg-card space-y-6 rounded-xl border p-5 sm:p-6">
         <div className="space-y-3">
           <Steps step={2} />
-          <h1 className="text-2xl font-semibold tracking-tight">Periksa dulu sebelum disimpan</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Periksa dulu sebelum disimpan
+          </h1>
           <p className="text-muted-foreground text-sm">
             Ini hasil bacaan AI. Kosongkan yang tidak disebut di lowongan, perbaiki yang keliru.
           </p>
@@ -251,10 +253,10 @@ export function AddForm() {
   }
 
   return (
-    <form action={submitExtract} className="space-y-6">
+    <form action={submitExtract} className="bg-card space-y-6 rounded-xl border p-5 sm:p-6">
       <div className="space-y-3">
         <Steps step={1} />
-        <h1 className="text-2xl font-semibold tracking-tight">Tambah lowongan</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tambah lowongan</h1>
         <p className="text-muted-foreground text-sm">
           Untuk lowongan dari Instagram, grup, atau tempat lain yang tidak masuk otomatis. Tempel
           teksnya, unggah posternya, atau keduanya. AI akan mengisi detailnya dan kamu bisa

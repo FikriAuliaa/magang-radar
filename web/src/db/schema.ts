@@ -209,6 +209,11 @@ export const profile = pgTable(
       .notNull()
       .default(sql`'{Surabaya,Remote}'::text[]`),
     weights: jsonb("weights").$type<ScoreWeights>().notNull().default(DEFAULT_WEIGHTS),
+    /** Job fields the user is looking for (ids from web/src/lib/fields.ts); drives `keywords`. */
+    fields: text("fields")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
   },
   (t) => [check("profile_single_row", sql`${t.id} = 1`)],
 );

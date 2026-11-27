@@ -3,8 +3,8 @@ import { DEMO_PROFILE } from "@/lib/demo-data";
 
 export default function DemoSettingsPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Pengaturan</h1>
+    <div className="max-w-3xl space-y-4">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pengaturan</h1>
       <p className="text-muted-foreground text-sm">
         Profil dan bobot ini menentukan skor tiap lowongan. Di mode demo, isian hanya bisa dilihat.
       </p>

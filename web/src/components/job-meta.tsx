@@ -1,32 +1,51 @@
+import { CalendarClock } from "lucide-react";
+import type { ReactNode } from "react";
+
 import { countryLabel, deadlineHint, WORK_TYPE_LABELS } from "@/lib/format";
 import type { JobListItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+const CHIP = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
+
+export function Chip({
+  tone,
+  children,
+}: {
+  tone: "violet" | "green" | "sky" | "red" | "gray";
+  children: ReactNode;
+}) {
+  const tones = {
+    violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+    green: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+    sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+    red: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+    gray: "bg-muted text-muted-foreground",
+  };
+  return <span className={cn(CHIP, tones[tone])}>{children}</span>;
+}
+
 type Meta = Pick<JobListItem, "workType" | "isPaid" | "isRemote" | "deadline">;
 
-/** "Magang · Berbayar · Remote · deadline 3 hari lagi" as plain text, urgent parts highlighted. */
+/** Coloured chips: Magang (violet), Berbayar (green), Remote (sky), close deadline (red). */
 export function JobMeta({ job, className }: { job: Meta; className?: string }) {
   const deadline = deadlineHint(job.deadline);
-  const parts = [
-    job.workType === "internship" ? WORK_TYPE_LABELS.internship : null,
-    job.isPaid ? "Berbayar" : null,
-    job.isRemote ? "Remote" : null,
-  ].filter(Boolean) as string[];
-  if (!parts.length && !deadline) return null;
+  if (job.workType !== "internship" && !job.isPaid && !job.isRemote && !deadline) return null;
   return (
-    <p className={cn("text-muted-foreground text-xs", className)}>
-      {parts.join(" · ")}
+    <div className={cn("flex flex-wrap gap-1.5", className)}>
+      {job.workType === "internship" && <Chip tone="violet">{WORK_TYPE_LABELS.internship}</Chip>}
+      {job.isPaid && <Chip tone="green">Berbayar</Chip>}
+      {job.isRemote && <Chip tone="sky">Remote</Chip>}
       {deadline && (
-        <>
-          {parts.length > 0 && " · "}
-          <span className="text-destructive font-medium">{deadline}</span>
-        </>
+        <Chip tone="red">
+          <CalendarClock className="size-3" />
+          {deadline}
+        </Chip>
       )}
-    </p>
+    </div>
   );
 }
 
-/** Skills as comma-separated text; those matching the profile are emphasized. */
+/** Skill chips; skills on the profile come first and are highlighted. */
 export function SkillList({
   skills,
   matched,
@@ -43,23 +62,27 @@ export function SkillList({
   );
   const shown = sorted.slice(0, max);
   return (
-    <p className="text-muted-foreground text-xs leading-relaxed">
-      {shown.map((s, i) => (
-        <span key={s}>
-          {i > 0 && ", "}
-          <span
-            className={m.has(s.toLowerCase()) ? "text-accent-foreground font-medium" : undefined}
-          >
-            {s}
-          </span>
+    <div className="flex flex-wrap gap-1.5">
+      {shown.map((s) => (
+        <span
+          key={s}
+          className={cn(
+            "rounded-md border px-1.5 py-0.5 text-xs",
+            m.has(s.toLowerCase())
+              ? "border-primary/30 bg-accent text-accent-foreground font-medium"
+              : "text-muted-foreground bg-muted border-transparent",
+          )}
+        >
+          {s}
         </span>
       ))}
-      {sorted.length > max && <span> +{sorted.length - max}</span>}
-    </p>
+      {sorted.length > max && (
+        <span className="text-muted-foreground px-1 py-0.5 text-xs">+{sorted.length - max}</span>
+      )}
+    </div>
   );
 }
 
-export function placeLine(job: Pick<JobListItem, "company" | "location" | "country">): string {
-  const where = job.location ?? (job.country ? countryLabel(job.country) : null);
-  return [job.company ?? "Perusahaan tidak disebut", where].filter(Boolean).join(" · ");
+export function placeLine(job: Pick<JobListItem, "location" | "country">): string | null {
+  return job.location ?? (job.country ? countryLabel(job.country) : null);
 }

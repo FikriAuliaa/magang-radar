@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { CvCheck } from "@/components/cv-check";
 import { PushSettings } from "@/components/push-settings";
-import { SettingsForm } from "@/components/settings-form";
+import { SettingsCard, SettingsForm } from "@/components/settings-form";
 import { BlockSkeleton } from "@/components/skeletons";
 import { getProfile } from "@/lib/queries";
 
@@ -15,20 +16,23 @@ async function ProfileSection() {
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Pengaturan</h1>
+    <div className="max-w-3xl space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pengaturan</h1>
+        <p className="text-muted-foreground text-sm">
+          Atur apa yang kamu cari supaya lowongan teratas benar-benar relevan.
+        </p>
+      </div>
+      <CvCheck />
       <Suspense fallback={<BlockSkeleton className="h-[32rem]" />}>
         <ProfileSection />
       </Suspense>
-      <section className="grid gap-4 border-t pt-6 md:grid-cols-[14rem_1fr] md:gap-8">
-        <div className="space-y-1">
-          <h2 className="font-medium">Notifikasi</h2>
-          <p className="text-muted-foreground text-sm">
-            Dikirim tiap pagi setelah pipeline jalan, kalau ada lowongan baru yang cocok.
-          </p>
-        </div>
+      <SettingsCard
+        title="Notifikasi"
+        hint="Dikirim tiap pagi setelah pipeline jalan, kalau ada lowongan baru yang cocok."
+      >
         <PushSettings />
-      </section>
+      </SettingsCard>
     </div>
   );
 }

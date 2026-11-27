@@ -1,0 +1,1 @@
+ALTER TABLE "profile" ADD COLUMN "fields" text[] DEFAULT '{}'::text[] NOT NULL;

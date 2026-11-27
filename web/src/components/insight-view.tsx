@@ -6,9 +6,9 @@ import { RunColumns, SkillBars, WeeklyColumns } from "./insight-charts";
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 border-t pt-6">
+    <section className="bg-card space-y-3 rounded-xl border p-5">
       <div className="space-y-0.5">
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="font-semibold">{title}</h2>
         {hint && <p className="text-muted-foreground text-sm">{hint}</p>}
       </div>
       {children}
@@ -65,9 +65,9 @@ export function InsightView({ data }: { data: InsightData }) {
   const f = data.funnel;
   const okRuns = data.runs.filter((r) => r.status === "success").length;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight">Insight</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Insight</h1>
         <p className="text-muted-foreground text-sm">
           Dari {data.jobsInWindow} lowongan yang masuk {data.windowDays} hari terakhir.
         </p>
@@ -110,7 +110,7 @@ export function InsightView({ data }: { data: InsightData }) {
         )}
       </Section>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <Section title="Lowongan baru per minggu">
           {data.weekly.length ? (
             <WeeklyColumns data={data.weekly} />

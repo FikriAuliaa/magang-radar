@@ -13,11 +13,18 @@ import { type ApplicationItem, type Stage, STAGES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const STAGE_DOT: Record<Stage, string> = {
-  saved: "bg-stone-400",
-  applied: "bg-sky-500",
+  saved: "bg-slate-400",
+  applied: "bg-blue-500",
   interview: "bg-violet-500",
   offer: "bg-emerald-500",
-  rejected: "bg-red-400",
+  rejected: "bg-rose-400",
+};
+const STAGE_BG: Record<Stage, string> = {
+  saved: "bg-slate-100/70 dark:bg-slate-500/10",
+  applied: "bg-blue-50 dark:bg-blue-500/10",
+  interview: "bg-violet-50 dark:bg-violet-500/10",
+  offer: "bg-emerald-50 dark:bg-emerald-500/10",
+  rejected: "bg-rose-50 dark:bg-rose-500/10",
 };
 
 function AppCard({
@@ -55,7 +62,9 @@ function AppCard({
     });
 
   return (
-    <div className={cn("bg-card space-y-1.5 rounded-md border p-3", pending && "opacity-60")}>
+    <div
+      className={cn("bg-card space-y-1.5 rounded-lg border p-3 shadow-xs", pending && "opacity-60")}
+    >
       <div className="flex items-start justify-between gap-2">
         <Link
           href={jobHref}
@@ -161,7 +170,7 @@ export function Kanban({
         return (
           <section
             key={stage}
-            className="bg-muted/50 w-64 shrink-0 snap-start rounded-lg p-2 md:w-auto"
+            className={cn("w-64 shrink-0 snap-start rounded-xl p-2 md:w-auto", STAGE_BG[stage])}
           >
             <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-medium">
               <span className={cn("size-2 rounded-full", STAGE_DOT[stage])} aria-hidden />

@@ -17,6 +17,8 @@ import type {
 import { requireAuth } from "./auth";
 
 type Row = Record<string, unknown>;
+/** ILIKE pattern for a user query, with LIKE wildcards escaped. */
+const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 const iso = (v: unknown) => (v == null ? null : new Date(v as string).toISOString());
 
 function toListItem(r: Row): JobListItem {
@@ -47,6 +49,7 @@ export type JobFilters = {
   paid: boolean;
   source: string | null;
   country: string | null;
+  q: string;
   limit: number;
 };
 
@@ -62,6 +65,7 @@ export async function getTodayJobs(f: JobFilters): Promise<{ jobs: JobListItem[]
       ${f.remote ? sql`and j.is_remote is true` : sql``}
       ${f.paid ? sql`and j.is_paid is true` : sql``}
       ${f.country ? sql`and j.country = ${f.country}` : sql``}
+      ${f.q ? sql`and (j.title ilike ${like(f.q)} or j.company ilike ${like(f.q)} or array_to_string(j.skills, ' ') ilike ${like(f.q)})` : sql``}
     group by j.id
     ${f.source ? sql`having ${f.source} = any(array_agg(s.name))` : sql``}
     order by j.score desc, j.first_seen_at desc
@@ -150,7 +154,7 @@ export async function getApplications(): Promise<ApplicationItem[]> {
 export async function getProfile(): Promise<Profile> {
   await requireAuth();
   const { rows } = await db().execute(
-    sql`select skills, keywords, excluded_keywords, locations, weights from profile where id = 1`,
+    sql`select skills, keywords, excluded_keywords, locations, weights, fields from profile where id = 1`,
   );
   const r = rows[0] ?? {};
   return {
@@ -159,6 +163,7 @@ export async function getProfile(): Promise<Profile> {
     excludedKeywords: (r.excluded_keywords as string[]) ?? [],
     locations: (r.locations as string[]) ?? [],
     weights: (r.weights as Record<string, number>) ?? {},
+    fields: (r.fields as string[]) ?? [],
   };
 }
 

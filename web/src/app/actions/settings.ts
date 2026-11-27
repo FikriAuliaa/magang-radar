@@ -1,15 +1,11 @@
 "use server";
 
-import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { db } from "@/db";
 import { requireAuth } from "@/lib/auth";
-import { textArray } from "@/lib/sql-helpers";
-import { rescoreNewJobs } from "@/lib/rescore";
+import { saveProfileAndRescore } from "@/lib/profile-store";
 import { DEFAULT_WEIGHTS, type ScoreWeights } from "@/lib/score";
-import { normalizeSkills } from "@/lib/text";
 
 export type SettingsState = { ok?: boolean; message?: string; error?: string };
 
@@ -34,22 +30,22 @@ export async function updateProfile(
   const weights = {} as ScoreWeights;
   for (const key of Object.keys(DEFAULT_WEIGHTS) as (keyof ScoreWeights)[]) {
     const parsed = Weight.safeParse(formData.get(`w_${key}`) ?? "");
-    if (!parsed.success) return { error: `Bobot "${key}" harus bilangan bulat 0-100.` };
+    if (!parsed.success) return { error: `Bobot "${key}" harus angka bulat 0–100.` };
     weights[key] = parsed.data;
   }
-  const profile = {
-    skills: normalizeSkills(list(formData.get("skills"))),
-    keywords: list(formData.get("keywords")).map((k) => k.toLowerCase()),
-    excluded_keywords: list(formData.get("excluded_keywords")).map((k) => k.toLowerCase()),
+  const fields = formData.getAll("fields").map(String);
+  const customKeywords = list(formData.get("custom_keywords"));
+  if (!fields.length && !customKeywords.length) {
+    return { error: "Pilih minimal satu bidang atau tulis posisi yang kamu cari." };
+  }
+  const n = await saveProfileAndRescore({
+    fields,
+    customKeywords,
+    skills: list(formData.get("skills")),
+    excludedKeywords: list(formData.get("excluded_keywords")),
     locations: list(formData.get("locations")),
     weights,
-  };
-  await db().execute(sql`
-    update profile set skills = ${textArray(profile.skills)}, keywords = ${textArray(profile.keywords)},
-      excluded_keywords = ${textArray(profile.excluded_keywords)}, locations = ${textArray(profile.locations)},
-      weights = ${JSON.stringify(weights)}::jsonb
-    where id = 1`);
-  const n = await rescoreNewJobs(profile);
+  });
   revalidatePath("/", "layout");
-  return { ok: true, message: `Profil disimpan. ${n} lowongan dinilai ulang.` };
+  return { ok: true, message: `Tersimpan. ${n} lowongan dinilai ulang.` };
 }

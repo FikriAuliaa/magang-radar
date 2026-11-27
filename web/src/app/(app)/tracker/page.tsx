@@ -24,7 +24,7 @@ async function Board() {
 export default function TrackerPage() {
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Tracker</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tracker</h1>
       <Suspense fallback={<BlockSkeleton className="h-80" />}>
         <Board />
       </Suspense>

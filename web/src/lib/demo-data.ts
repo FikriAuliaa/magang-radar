@@ -32,6 +32,7 @@ export const DEMO_PROFILE: Profile = {
   ],
   excludedKeywords: ["senior", "lead", "manager"],
   locations: ["Surabaya", "Remote"],
+  fields: ["data", "ai", "automation"],
   weights: {
     skills: 40,
     title_keywords: 20,

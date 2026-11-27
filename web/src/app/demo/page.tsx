@@ -19,6 +19,7 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const paid = one(sp.paid) === "1";
   const source = one(sp.source) || null;
   const country = one(sp.country) || null;
+  const q = (one(sp.q) ?? "").trim().toLowerCase();
 
   const fresh = demo.jobs.filter((j) => j.triage === "new");
   const jobs = fresh
@@ -28,7 +29,8 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
         (!remote || j.isRemote) &&
         (!paid || j.isPaid) &&
         (!source || j.sources.includes(source)) &&
-        (!country || j.country === country),
+        (!country || j.country === country) &&
+        (!q || [j.title, j.company ?? "", ...j.skills].join(" ").toLowerCase().includes(q)),
     )
     .sort((a, b) => b.score - a.score);
   const countries = Object.entries(
@@ -46,12 +48,13 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
         <TodayIntro
           total={jobs.length}
           run={demo.lastRun}
-          filtered={Boolean(country || source || remote || paid || minScore)}
+          filtered={Boolean(q || country || source || remote || paid || minScore)}
         />
       }
       filters={
         <JobFilters
           action="/demo"
+          q={q}
           minScore={minScore}
           remote={remote}
           paid={paid}

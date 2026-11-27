@@ -24,7 +24,7 @@ export function NavLinksView({ items, variant, pathname }: Props & { pathname: s
         href={item.href}
         className={cn(
           "text-muted-foreground hover:text-foreground rounded-md px-3 py-1.5 text-sm transition-colors",
-          active && "text-foreground font-medium",
+          active && "bg-accent text-accent-foreground font-medium",
         )}
       >
         {item.label}
@@ -35,7 +35,7 @@ export function NavLinksView({ items, variant, pathname }: Props & { pathname: s
         href={item.href}
         className={cn(
           "text-muted-foreground flex flex-col items-center gap-1 py-2 text-[11px]",
-          active && "text-primary",
+          active && "text-primary font-medium",
         )}
       >
         {item.icon}

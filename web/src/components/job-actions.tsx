@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Bookmark } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
@@ -28,13 +28,13 @@ export function JobActions({
     });
 
   return (
-    <div className="-mr-2 flex items-center gap-0.5">
+    <div className="flex items-center gap-1.5">
       {url && (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-0.5 rounded-md px-2 text-[0.8rem]"
+          className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-0.5 rounded-md px-2 text-[0.8rem] font-medium"
         >
           Buka <ArrowUpRight className="size-3.5" />
         </a>
@@ -50,20 +50,15 @@ export function JobActions({
           >
             Lewati
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-primary hover:text-primary font-medium"
-            disabled={pending}
-            onClick={() => run(saveJob, "Masuk ke Tracker")}
-          >
+          <Button size="sm" disabled={pending} onClick={() => run(saveJob, "Masuk ke Tracker")}>
+            <Bookmark className="size-3.5" />
             Simpan
           </Button>
         </>
       ) : (
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           disabled={pending}
           onClick={() => run(restoreJob, "Kembali ke Hari ini")}
         >

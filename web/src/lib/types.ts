@@ -62,6 +62,7 @@ export type Profile = {
   excludedKeywords: string[];
   locations: string[];
   weights: Record<string, number>;
+  fields: string[];
 };
 
 export type InsightData = {

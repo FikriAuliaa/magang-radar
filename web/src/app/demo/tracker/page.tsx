@@ -12,7 +12,7 @@ async function Board() {
 export default function DemoTrackerPage() {
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Tracker</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tracker</h1>
       <p className="text-muted-foreground text-sm">
         Di versi asli, kartu bisa dipindah antar tahap dan setiap perpindahan dicatat untuk
         menghitung tingkat respons.

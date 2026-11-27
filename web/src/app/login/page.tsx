@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
@@ -18,12 +19,9 @@ async function Form({ searchParams }: { searchParams: Promise<SP> }) {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-xs space-y-6">
+      <div className="bg-card w-full max-w-sm space-y-6 rounded-2xl border p-6 shadow-sm">
         <div className="space-y-1.5">
-          <p className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="bg-primary size-2.5 rounded-full" aria-hidden />
-            MagangRadar
-          </p>
+          <Logo />
           <p className="text-muted-foreground text-sm">
             Lowongan magang yang cocok, dikumpulkan tiap pagi.
           </p>
