@@ -3,6 +3,8 @@
 Personal internship-job aggregator: a daily Python pipeline (ingest → LLM extract → dedup →
 score → data quality → push) feeding a Next.js PWA through Postgres.
 
+> Live: https://magang.fikriaulia.web.id (private) · public demo: https://magang.fikriaulia.web.id/demo
+>
 > Work in progress. The full portfolio README arrives in phase 7.
 
 ## Repo layout
@@ -97,3 +99,26 @@ npm test           # TS/Python parity tests
 ```
 
 Copy `.env.example` to `.env` in each folder and fill in values. Never commit `.env`.
+
+## Deployment & operations
+
+| Piece | Where | Notes |
+|---|---|---|
+| Web app | Vercel (Hobby), project root `web/` | every push to `main` deploys; env vars set in Vercel (Production) |
+| Domain | `magang.fikriaulia.web.id` | CNAME to Vercel, TLS by Let's Encrypt via Vercel |
+| Pipeline | GitHub Actions `.github/workflows/pipeline.yml` | cron `0 23 * * *` (06:00 WIB) + manual `workflow_dispatch` |
+| Database | Neon Postgres (Singapore) | schema migrations: `cd web && npm run db:migrate` |
+
+Run the pipeline by hand (optionally backfilling alert emails or a single source):
+
+```bash
+gh workflow run pipeline.yml
+gh workflow run pipeline.yml -f source=gmail -f gmail_since=2026-11-01
+gh run watch
+```
+
+Secrets (GitHub Actions): `DATABASE_URL`, `ANTHROPIC_API_KEY`, `GMAIL_ADDRESS`,
+`GMAIL_APP_PASSWORD`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Optional repository variables:
+`PUSH_MIN_SCORE` (default 60), `MAX_LLM_CALLS` (default 150), `GMAIL_LABEL`.
+A failed run turns the workflow red and GitHub emails the owner; a run killed mid-way is
+marked `failed` at the start of the next one.
