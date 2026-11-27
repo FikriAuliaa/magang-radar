@@ -1,0 +1,113 @@
+{
+  "_comment": "Shared scoring fixture: pipeline/tests/test_score.py and web/src/lib/score.test.ts must both pass on it.",
+  "now": "2026-11-27T03:00:00Z",
+  "profile": {
+    "skills": ["Python", "SQL", "PostgreSQL", "Docker", "ETL", "LLM"],
+    "keywords": ["data", "data engineer", "ai", "ml", "automation"],
+    "excluded_keywords": ["senior", "lead"],
+    "locations": ["Surabaya", "Remote"],
+    "weights": {
+      "skills": 40,
+      "title_keywords": 20,
+      "internship": 15,
+      "location": 10,
+      "paid": 5,
+      "freshness": 5,
+      "deadline": 5,
+      "excluded_penalty": 30
+    }
+  },
+  "cases": [
+    {
+      "name": "perfect match scores 100",
+      "job": {
+        "title": "Data Engineer Intern",
+        "location": "Surabaya",
+        "is_remote": false,
+        "work_type": "internship",
+        "is_paid": true,
+        "deadline": "2026-12-10",
+        "skills": ["python", "postgres", "Docker", "Airflow"],
+        "posted_at": "2026-11-26T03:00:00Z"
+      },
+      "expected_score": 100,
+      "expected_matched_skills": ["python", "postgres", "Docker"]
+    },
+    {
+      "name": "partial skills, nothing else",
+      "job": {
+        "title": "Backend Intern",
+        "location": "Jakarta",
+        "work_type": "internship",
+        "skills": ["Python", "Go"],
+        "posted_at": "2026-11-17T03:00:00Z"
+      },
+      "expected_score": 28.33
+    },
+    {
+      "name": "expired deadline zeroes the score",
+      "job": {
+        "title": "Data Engineer Intern",
+        "location": "Surabaya",
+        "work_type": "internship",
+        "is_paid": true,
+        "deadline": "2026-11-26",
+        "skills": ["Python", "SQL", "ETL"],
+        "posted_at": "2026-11-26T03:00:00Z"
+      },
+      "expected_score": 0
+    },
+    {
+      "name": "excluded keyword subtracts penalty",
+      "job": {
+        "title": "Senior Data Engineer",
+        "work_type": "fulltime",
+        "is_remote": true,
+        "skills": ["SQL", "ETL"],
+        "posted_at": "2026-11-27T02:00:00Z"
+      },
+      "expected_score": 31.67
+    },
+    {
+      "name": "penalty floors at zero",
+      "job": {
+        "title": "Lead Designer",
+        "skills": [],
+        "first_seen_at": "2026-11-27T00:00:00Z"
+      },
+      "expected_score": 0
+    },
+    {
+      "name": "keywords match whole words only; location substring match",
+      "job": {
+        "title": "Maintenance Technician",
+        "location": "Remote - Indonesia",
+        "skills": []
+      },
+      "expected_score": 10
+    },
+    {
+      "name": "deadline today still valid; exactly 3 days old is fresh",
+      "job": {
+        "title": "AI Automation Intern",
+        "location": "Surabaya, Jawa Timur",
+        "work_type": "internship",
+        "deadline": "2026-11-27",
+        "skills": ["LLM"],
+        "posted_at": "2026-11-24T03:00:00Z"
+      },
+      "expected_score": 68.33
+    },
+    {
+      "name": "today is computed in WIB, not UTC",
+      "now": "2026-11-26T18:00:00Z",
+      "job": {
+        "title": "Data Intern",
+        "work_type": "internship",
+        "deadline": "2026-11-26",
+        "skills": ["SQL"]
+      },
+      "expected_score": 0
+    }
+  ]
+}

@@ -1,3 +1,38 @@
-# Greenhouse/Lever boards to monitor (filled in phase 2)
-greenhouse: []
-lever: []
+# Public Greenhouse / Lever boards monitored by the pipeline.
+# Every entry below was verified to return a live board (2026-11-27).
+#
+# Boards are large (hundreds of roles each), so a cheap title pre-filter runs
+# before the LLM: a title must contain one of `title_include` (whole word,
+# case-insensitive) and none of profile.excluded_keywords.
+
+title_include:
+  - intern
+  - interns
+  - internship
+  - magang
+  - trainee
+  - apprentice
+  - apprenticeship
+  - graduate
+  - new grad
+  - working student
+  - co-op
+
+greenhouse:
+  # Indonesia / Southeast Asia
+  - { token: xendit, company: Xendit }
+  - { token: flip, company: Flip }
+  - { token: agoda, company: Agoda }
+  # Data / AI / infrastructure
+  - { token: databricks, company: Databricks }
+  - { token: scaleai, company: Scale AI }
+  - { token: mongodb, company: MongoDB }
+  - { token: datadog, company: Datadog }
+  - { token: cloudflare, company: Cloudflare }
+  - { token: stripe, company: Stripe }
+  - { token: binance, company: Binance }
+
+lever:
+  - { site: ninjavan, company: Ninja Van }
+  - { site: palantir, company: Palantir }
+  - { site: spotify, company: Spotify }

@@ -1,4 +1,154 @@
-"""LLM extraction with content-hash cache.
+"""Structured extraction of job fields from posting text.
 
-Implemented in a later phase.
+Two implementations share the ``Extractor`` protocol:
+
+* ``LLMExtractor``: Claude Haiku via structured outputs (validated by pydantic),
+  hard-capped at ``max_calls`` per run. Results are cached by the caller in
+  ``raw_items.payload['_extraction']`` keyed by the item's content_hash, so an
+  item is never sent to the LLM twice.
+* ``HeuristicExtractor``: no network; uses the structured hints sources provide.
+  Powers ``--no-llm`` and tests.
 """
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Protocol
+
+import anthropic
+
+from .models import ExtractedJob, RawItem, WorkType
+from .normalize import detect_skills, normalize_skills
+
+log = logging.getLogger(__name__)
+
+MODEL = "claude-haiku-5-5"
+MAX_INPUT_CHARS = 8000
+MAX_OUTPUT_TOKENS = 4000
+
+SYSTEM_PROMPT = """\
+You extract structured data from a single job or internship posting.
+
+Rules:
+- Use only facts stated in the posting. Never guess or invent. If a field is not \
+stated, return null (or "unknown" for work_type, [] for skills).
+- title: the role title as written. company: the hiring company, not a job board.
+- work_type: "internship" for internships/magang/co-op/trainee programs; otherwise \
+the stated employment type.
+- is_paid: true only if pay, salary, stipend, or "paid" is mentioned; false only if \
+explicitly unpaid; else null.
+- deadline: only an explicit application deadline, as YYYY-MM-DD. Resolve relative \
+dates using the reference date given.
+- skills: concrete technical skills and tools (e.g. Python, SQL, Docker), short \
+canonical names, no soft skills, at most 15.
+- summary_id: at most 3 sentences in Bahasa Indonesia describing the role and key \
+requirements, using only facts from the posting.
+- url: an application or posting URL that appears in the text, else null.
+"""
+
+
+class ExtractionError(Exception):
+    """The posting could not be extracted (recorded in raw_items.error)."""
+
+
+class BudgetExhausted(Exception):
+    """MAX_LLM_CALLS reached; remaining items stay unprocessed for the next run."""
+
+
+class Extractor(Protocol):
+    def extract(self, item: RawItem, today: date) -> ExtractedJob: ...
+
+
+def truncate(text: str, limit: int = MAX_INPUT_CHARS) -> str:
+    return text if len(text) <= limit else text[:limit] + "\n[...truncated]"
+
+
+@dataclass
+class LLMUsage:
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    failures: int = 0
+
+    def as_dict(self) -> dict[str, int]:
+        return {
+            "calls": self.calls,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "failures": self.failures,
+        }
+
+
+@dataclass
+class LLMExtractor:
+    client: anthropic.Anthropic
+    max_calls: int = 150
+    model: str = MODEL
+    usage: LLMUsage = field(default_factory=LLMUsage)
+
+    @classmethod
+    def from_env(cls, max_calls: int) -> LLMExtractor:
+        # The SDK retries 408/409/429/5xx and connection errors with exponential backoff.
+        return cls(client=anthropic.Anthropic(max_retries=4, timeout=60.0), max_calls=max_calls)
+
+    def extract(self, item: RawItem, today: date) -> ExtractedJob:
+        if self.usage.calls >= self.max_calls:
+            raise BudgetExhausted(f"MAX_LLM_CALLS={self.max_calls} reached")
+        self.usage.calls += 1
+        user = (
+            f"Reference date: {today.isoformat()}\n"
+            f"Source: {item.source_kind}"
+            + (f"\nKnown posting URL: {item.url}" if item.url else "")
+            + f"\n\n<posting>\n{truncate(item.text)}\n</posting>"
+        )
+        try:
+            resp = self.client.messages.parse(
+                model=self.model,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                system=SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": user}],
+                output_format=ExtractedJob,
+                output_config={"effort": "low"},
+            )
+        except anthropic.APIStatusError as exc:
+            self.usage.failures += 1
+            raise ExtractionError(f"API {exc.status_code}: {exc.message}") from exc
+        except anthropic.APIConnectionError as exc:
+            self.usage.failures += 1
+            raise ExtractionError(f"connection error: {exc}") from exc
+
+        self.usage.input_tokens += resp.usage.input_tokens
+        self.usage.output_tokens += resp.usage.output_tokens
+        if resp.stop_reason in ("refusal", "max_tokens") or resp.parsed_output is None:
+            self.usage.failures += 1
+            raise ExtractionError(f"no structured output (stop_reason={resp.stop_reason})")
+        return resp.parsed_output
+
+
+_INTERN_RE = re.compile(r"\b(intern(ship)?s?|magang|co-?op|trainee|apprentice(ship)?)\b", re.I)
+_PAID_RE = re.compile(r"\b(paid|stipend|salary|allowance|uang saku|gaji)\b", re.I)
+
+
+class HeuristicExtractor:
+    """Offline extractor from source hints + regex. Deterministic; never raises for valid items."""
+
+    def extract(self, item: RawItem, today: date) -> ExtractedJob:
+        title = item.title_hint or item.text.strip().splitlines()[0][:200]
+        haystack = f"{title}\n{item.payload.get('commitment') or ''}"
+        work_type: WorkType = "internship" if _INTERN_RE.search(haystack) else "unknown"
+        return ExtractedJob(
+            title=title,
+            company=item.company_hint,
+            location=item.location_hint,
+            is_remote=item.remote_hint,
+            work_type=work_type,
+            is_paid=True if _PAID_RE.search(item.text) else None,
+            duration_months=None,
+            deadline=item.deadline_hint,
+            skills=normalize_skills(detect_skills(item.text)),
+            summary_id=None,
+            url=item.url,
+        )

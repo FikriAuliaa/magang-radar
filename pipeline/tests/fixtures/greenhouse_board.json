@@ -1,0 +1,41 @@
+{
+  "jobs": [
+    {
+      "id": 1001,
+      "title": "Data Engineering Intern",
+      "absolute_url": "https://job-boards.greenhouse.io/contohdata/jobs/1001",
+      "location": { "name": "Jakarta, Indonesia" },
+      "company_name": "Contoh Data",
+      "first_published": "2026-11-25T09:00:00+07:00",
+      "updated_at": "2026-11-26T09:00:00+07:00",
+      "application_deadline": "2026-12-15",
+      "departments": [{ "id": 1, "name": "Data" }],
+      "offices": [{ "id": 1, "name": "Jakarta", "location": "Jakarta, Indonesia" }],
+      "content": "&lt;p&gt;&lt;strong&gt;About the role&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Build ETL pipelines with Python, SQL and Airflow on PostgreSQL. Paid internship, 6 months.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Docker experience is a plus&lt;/li&gt;&lt;/ul&gt;"
+    },
+    {
+      "id": 1002,
+      "title": "Senior Data Engineer",
+      "absolute_url": "https://job-boards.greenhouse.io/contohdata/jobs/1002",
+      "location": { "name": "Remote" },
+      "first_published": "2026-11-20T09:00:00+07:00",
+      "content": "&lt;p&gt;Lead our data platform.&lt;/p&gt;"
+    },
+    {
+      "id": 1003,
+      "title": "Marketing Intern - Senior Program",
+      "absolute_url": "https://job-boards.greenhouse.io/contohdata/jobs/1003",
+      "location": { "name": "Remote" },
+      "content": "&lt;p&gt;Marketing.&lt;/p&gt;"
+    },
+    {
+      "id": 1004,
+      "title": "Machine Learning Intern",
+      "absolute_url": "https://job-boards.greenhouse.io/contohdata/jobs/1004",
+      "location": { "name": "Remote - Asia" },
+      "first_published": "2026-11-26T09:00:00+07:00",
+      "content": "&lt;p&gt;Train models with PyTorch and deploy LLM features.&lt;/p&gt;"
+    }
+  ],
+  "meta": { "total": 4 }
+}

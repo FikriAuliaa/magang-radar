@@ -23,6 +23,25 @@ cd pipeline && uv sync && uv run pytest && uv run ruff check .
 cd web && npm install && npm run dev
 ```
 
+### Pipeline
+
+```bash
+cd pipeline
+uv run python -m magang_radar.main --dry-run --no-llm   # live APIs, heuristic extraction, no DB writes
+uv run python -m magang_radar.main --dry-run            # same, with LLM extraction
+uv run python -m magang_radar.main                      # full run, writes to Postgres
+uv run python -m magang_radar.main --source lever       # one source only
+```
+
+Stages: **ingest** (Greenhouse/Lever public APIs, boards in `pipeline/config/companies.yaml`;
+a cheap title filter keeps internship-like roles) → **pre-LLM dedup** (API sources already
+give title + company, so repeats are merged without an LLM call) → **extract** (Claude Haiku,
+structured output validated by pydantic, capped by `MAX_LLM_CALLS`, cached per `content_hash`)
+→ **normalize** (company, title, canonical skills) → **dedup** (same company + rapidfuzz
+`token_set_ratio ≥ 90` within 30 days; duplicates add a `job_sources` lineage row) → **score**
+(0–100 with a stored breakdown) → **quality checks** → run summary in `pipeline_runs`.
+A failing source makes the run `partial`, never aborts it.
+
 ### Database (Neon Postgres + Drizzle)
 
 The schema lives in `web/src/db/schema.ts` and is the single source of truth; the pipeline

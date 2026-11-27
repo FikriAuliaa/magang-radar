@@ -1,0 +1,39 @@
+[
+  {
+    "id": "aaaa-1111",
+    "text": "Data Engineering Intern",
+    "hostedUrl": "https://jobs.lever.co/contohdata/aaaa-1111",
+    "createdAt": 1764122400000,
+    "workplaceType": "hybrid",
+    "categories": {
+      "commitment": "Internship",
+      "location": "Jakarta, Indonesia",
+      "team": "Data",
+      "allLocations": ["Jakarta, Indonesia"]
+    },
+    "descriptionPlain": "Join the data team to build ETL pipelines.",
+    "lists": [
+      { "text": "Requirements", "content": "<li>Python and SQL</li><li>Familiar with Docker</li>" }
+    ],
+    "additionalPlain": "Monthly stipend provided."
+  },
+  {
+    "id": "bbbb-2222",
+    "text": "Automation Intern",
+    "hostedUrl": "https://jobs.lever.co/contohdata/bbbb-2222",
+    "createdAt": 1764036000000,
+    "workplaceType": "remote",
+    "categories": { "commitment": "Internship", "location": "Surabaya", "team": "Ops" },
+    "descriptionPlain": "Automate workflows with n8n and Python.",
+    "lists": []
+  },
+  {
+    "id": "cccc-3333",
+    "text": "Account Executive",
+    "hostedUrl": "https://jobs.lever.co/contohdata/cccc-3333",
+    "createdAt": 1764036000000,
+    "categories": { "commitment": "Full-time", "location": "Jakarta" },
+    "descriptionPlain": "Sell things.",
+    "lists": []
+  }
+]
