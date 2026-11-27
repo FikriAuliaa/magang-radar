@@ -23,4 +23,20 @@ cd pipeline && uv sync && uv run pytest && uv run ruff check .
 cd web && npm install && npm run dev
 ```
 
+### Database (Neon Postgres + Drizzle)
+
+The schema lives in `web/src/db/schema.ts` and is the single source of truth; the pipeline
+uses plain SQL against the same tables.
+
+```bash
+cd web
+npm run db:generate -- --name <change>   # write a new migration into web/drizzle/
+npm run db:migrate                       # apply migrations to DATABASE_URL
+npm run db:seed                          # idempotent: profile row + one row per source
+```
+
+Tables: `sources`, `raw_items` (immutable ingest log, unique `content_hash`), `jobs`,
+`job_sources` (lineage), `applications`, `application_events`, `profile` (single row),
+`push_subscriptions`, `pipeline_runs`.
+
 Copy `.env.example` to `.env` in each folder and fill in values. Never commit `.env`.
