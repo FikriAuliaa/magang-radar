@@ -74,6 +74,9 @@ def build_text_cases() -> dict:
                 "b": b,
                 "token_set_ratio": round(title_similarity(a, b), 4),
                 "ratio": round(fuzz.ratio(normalize_title(a), normalize_title(b)), 4),
+                "token_sort_ratio": round(
+                    fuzz.token_sort_ratio(normalize_title(a), normalize_title(b)), 4
+                ),
             }
             for a, b in SIMILARITY_PAIRS
         ],

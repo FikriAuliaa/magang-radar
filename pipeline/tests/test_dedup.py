@@ -1,3 +1,5 @@
+import pytest
+
 from magang_radar.dedup import Candidate, find_duplicate, make_dedup_key, title_similarity
 
 
@@ -37,5 +39,23 @@ def test_best_candidate_wins():
 
 
 def test_token_set_ratio_treats_title_subsets_as_identical():
-    # Documented spec behaviour: a title whose tokens are a subset of another's scores 100.
+    # Why the extra token_sort floor exists: subsets score 100 on token_set_ratio alone.
     assert title_similarity("Data Intern", "Data Engineering Intern") == 100
+
+
+@pytest.mark.parametrize(
+    ("existing", "incoming"),
+    [
+        ("Sales Intern", "B2B Sales Insights Intern"),
+        ("Data Analyst, Intern", "Financial Data Analyst Intern, Technical Operations"),
+        ("Software Engineer, Internship", "Forward Deployed Software Engineer, Internship"),
+    ],
+)
+def test_subset_titles_are_not_merged(existing, incoming):
+    assert find_duplicate("Acme", incoming, [Candidate("j1", "acme", existing)]) is None
+
+
+def test_reordered_and_lightly_edited_titles_still_merge():
+    cands = [Candidate("j1", "acme", "Data Engineering Intern")]
+    assert find_duplicate("Acme", "Intern - Data Engineering", cands) == cands[0]
+    assert find_duplicate("Acme", "Data Engineering Intern (Remote)", cands) == cands[0]

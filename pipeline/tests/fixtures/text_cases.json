@@ -53,43 +53,50 @@
       "a": "Data Engineering Intern",
       "b": "Intern - Data Engineering",
       "ratio": 69.5652,
-      "token_set_ratio": 100.0
+      "token_set_ratio": 100.0,
+      "token_sort_ratio": 100.0
     },
     {
       "a": "Data Intern",
       "b": "Data Engineering Intern",
       "ratio": 64.7059,
-      "token_set_ratio": 100.0
+      "token_set_ratio": 100.0,
+      "token_sort_ratio": 64.7059
     },
     {
       "a": "Sales Intern",
       "b": "B2B Sales Insights Intern",
       "ratio": 64.8649,
-      "token_set_ratio": 100.0
+      "token_set_ratio": 100.0,
+      "token_sort_ratio": 64.8649
     },
     {
       "a": "Software Engineer Intern",
       "b": "Software Engineer Intern Backend",
       "ratio": 85.7143,
-      "token_set_ratio": 100.0
+      "token_set_ratio": 100.0,
+      "token_sort_ratio": 85.7143
     },
     {
       "a": "Data Engineering Intern",
       "b": "Marketing Intern",
       "ratio": 61.5385,
-      "token_set_ratio": 61.5385
+      "token_set_ratio": 61.5385,
+      "token_sort_ratio": 41.0256
     },
     {
       "a": "Forward Deployed Engineer, New Grad - UK Government",
       "b": "Forward Deployed Engineer, New Grad - US Government",
       "ratio": 97.9167,
-      "token_set_ratio": 97.9167
+      "token_set_ratio": 97.9167,
+      "token_sort_ratio": 97.9167
     },
     {
       "a": "AI Engineer",
       "b": "AI Engineer",
       "ratio": 100.0,
-      "token_set_ratio": 100.0
+      "token_set_ratio": 100.0,
+      "token_sort_ratio": 100.0
     }
   ],
   "titles": [

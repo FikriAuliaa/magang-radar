@@ -1,7 +1,10 @@
 """Cross-source duplicate detection.
 
-Two postings are the same job when their normalized company matches exactly and
-their normalized titles have rapidfuzz token_set_ratio >= 90, within a 30-day window.
+Two postings are the same job when their normalized company matches exactly and their
+normalized titles have rapidfuzz token_set_ratio >= 90 AND token_sort_ratio >= 80, within
+a 30-day window. token_set_ratio alone scores any title that is a token subset of another
+as 100 ("Sales Intern" vs "B2B Sales Insights Intern"); the token_sort_ratio floor stops
+those merges while still joining reordered titles ("Intern - Data Engineering").
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from rapidfuzz import fuzz
 from .normalize import normalize_company, normalize_title
 
 TITLE_SIMILARITY_THRESHOLD = 90
+TITLE_SORT_THRESHOLD = 80
 WINDOW_DAYS = 30
 
 
@@ -50,6 +54,8 @@ def find_duplicate(
             continue
         sim = title_similarity(title, cand.title)
         if sim < TITLE_SIMILARITY_THRESHOLD:
+            continue
+        if fuzz.token_sort_ratio(title_norm, normalize_title(cand.title)) < TITLE_SORT_THRESHOLD:
             continue
         # token_set_ratio scores subsets as 100; break ties by plain edit-distance ratio.
         tie = fuzz.ratio(title_norm, normalize_title(cand.title))

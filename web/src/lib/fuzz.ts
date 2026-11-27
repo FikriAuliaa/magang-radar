@@ -33,6 +33,11 @@ export function ratio(a: string, b: string): number {
   return normSim(indelDistance(a, b), len(a) + len(b));
 }
 
+export function tokenSortRatio(a: string, b: string): number {
+  const sortJoin = (s: string) => s.split(/\s+/u).filter(Boolean).sort().join(" ");
+  return ratio(sortJoin(a), sortJoin(b));
+}
+
 export function tokenSetRatio(s1: string, s2: string): number {
   if (!s1 || !s2) return 0;
   const a = new Set(s1.split(/\s+/u).filter(Boolean));

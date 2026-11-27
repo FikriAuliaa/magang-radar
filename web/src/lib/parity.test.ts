@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { findDuplicate, titleSimilarity } from "./dedup";
-import { ratio } from "./fuzz";
+import { ratio, tokenSortRatio } from "./fuzz";
 import { scoreJob, type ScoreInput, type ScoreProfile } from "./score";
 import { containsKeyword, normalizeCompany, normalizeSkills, normalizeTitle } from "./text";
 
@@ -30,7 +30,13 @@ const text = load("text_cases.json") as {
   companies: Pair[];
   titles: Pair[];
   keywords: { text: string; keyword: string; expected: boolean }[];
-  similarity: { a: string; b: string; token_set_ratio: number; ratio: number }[];
+  similarity: {
+    a: string;
+    b: string;
+    token_set_ratio: number;
+    token_sort_ratio: number;
+    ratio: number;
+  }[];
 };
 
 describe("score parity", () => {
@@ -58,6 +64,10 @@ describe("text parity", () => {
   it.each(text.similarity)("similarity $a ~ $b", (c) => {
     expect(titleSimilarity(c.a, c.b)).toBeCloseTo(c.token_set_ratio, 3);
     expect(ratio(normalizeTitle(c.a), normalizeTitle(c.b))).toBeCloseTo(c.ratio, 3);
+    expect(tokenSortRatio(normalizeTitle(c.a), normalizeTitle(c.b))).toBeCloseTo(
+      c.token_sort_ratio,
+      3,
+    );
   });
 });
 
