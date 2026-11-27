@@ -13,8 +13,8 @@ async function Board() {
     <>
       <p className="text-muted-foreground text-sm">
         {apps.length === 0
-          ? "Belum ada lamaran. Simpan lowongan dari halaman Hari ini untuk mulai melacaknya."
-          : `${apps.length} lamaran. Geser tahapnya lewat tombol panah atau pilihan di kartu.`}
+          ? "Kosong. Lowongan yang kamu simpan dari Hari ini muncul di sini."
+          : `${apps.length} lamaran.`}
       </p>
       <Kanban apps={apps} />
     </>

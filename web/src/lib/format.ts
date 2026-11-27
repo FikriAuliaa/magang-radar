@@ -119,3 +119,90 @@ export function scoreTone(score: number): string {
   if (score >= 50) return "text-amber-700 dark:text-amber-400";
   return "text-muted-foreground";
 }
+
+const KEEP_UPPER = new Set([
+  "IT",
+  "AI",
+  "ML",
+  "UI",
+  "UX",
+  "QA",
+  "HR",
+  "BI",
+  "SQL",
+  "API",
+  "AWS",
+  "GCP",
+  "ERP",
+  "IOT",
+  "NOC",
+  "SEO",
+  "CRM",
+  "PT",
+  "CV",
+  "BKK",
+  "ETL",
+  "LLM",
+  "NLP",
+  "DKV",
+  "PHD",
+  "SRE",
+  "GIS",
+  "RPA",
+]);
+
+/**
+ * Display-only clean-up of scraped titles: drops leading "[Program 2027]" tags, tames
+ * ALL-CAPS words, collapses whitespace. "[Cooperative Internship 2027] DATA ANALYST BKK"
+ * -> "Data Analyst BKK".
+ */
+export function cleanTitle(title: string): string {
+  let t = title
+    .replace(/^\s*(\[[^\]]*\]\s*)+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const letters = t.replace(/[^A-Za-z]/g, "");
+  const upper = t.replace(/[^A-Z]/g, "").length;
+  // Only tame titles that shout (mostly capitals); mixed-case titles keep their acronyms.
+  if (letters.length > 3 && upper / letters.length > 0.6) {
+    t = t.replace(/[A-Za-z0-9]+/g, (w) =>
+      KEEP_UPPER.has(w.toUpperCase()) || w.length <= 2
+        ? w.toUpperCase()
+        : w[0].toUpperCase() + w.slice(1).toLowerCase(),
+    );
+  }
+  return t || title;
+}
+
+/** "Surabaya, Jawa Timur" -> "Surabaya"; "Remote - Asia" stays. */
+export function shortPlace(location: string | null): string | null {
+  if (!location) return null;
+  const first = location
+    .split(/[;,]/)[0]
+    .replace(/\((?:di kantor|jarak jauh|gabungan|hibrid)\)/i, "")
+    .trim();
+  return first || location;
+}
+
+/** WIB day bucket for grouping: "Hari ini", "Kemarin", or "Senin, 24 Nov". */
+export function dayLabel(iso: string, now = new Date()): string {
+  const fmt = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
+  const day = fmt(new Date(iso));
+  if (day === fmt(now)) return "Hari ini";
+  if (day === fmt(new Date(now.getTime() - 86_400_000))) return "Kemarin";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(iso));
+}
+
+export function longToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(now);
+}

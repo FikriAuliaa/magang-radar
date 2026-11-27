@@ -118,3 +118,22 @@ describe("demo data", () => {
     }
   });
 });
+
+describe("display clean-up", () => {
+  it("cleans scraped titles without touching acronyms", async () => {
+    const { cleanTitle, shortPlace } = await import("./format");
+    expect(cleanTitle("[Cooperative Internship 2027] Data Internship BKK")).toBe(
+      "Data Internship BKK",
+    );
+    expect(cleanTitle("[Summer Internship 2027] CEG Data Analytics Intern")).toBe(
+      "CEG Data Analytics Intern",
+    );
+    expect(cleanTitle("IT OFFICER - BALI")).toBe("IT Officer - Bali");
+    expect(cleanTitle("STAFF IT (PROJECT BASE)")).toBe("Staff IT (Project Base)");
+    expect(cleanTitle("IT PROGRAMMER")).toBe("IT Programmer");
+    expect(cleanTitle("DATA ANALYST")).toBe("Data Analyst");
+    expect(cleanTitle("UI/UX Designer Intern")).toBe("UI/UX Designer Intern");
+    expect(shortPlace("Surabaya, Jawa Timur")).toBe("Surabaya");
+    expect(shortPlace("Jakarta Pusat, Jakarta Raya (Jarak jauh)")).toBe("Jakarta Pusat");
+  });
+});

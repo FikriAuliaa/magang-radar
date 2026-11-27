@@ -241,3 +241,12 @@ export async function getInsight(): Promise<InsightData> {
       .reverse(),
   };
 }
+
+/** Small side panel on Hari ini: how many applications sit in each stage. */
+export async function getStageCounts(): Promise<Record<string, number>> {
+  await requireAuth();
+  const { rows } = await db().execute(
+    sql`select stage, count(*)::int as n from applications group by stage`,
+  );
+  return Object.fromEntries(rows.map((r) => [r.stage as string, Number(r.n)]));
+}

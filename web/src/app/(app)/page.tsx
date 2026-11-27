@@ -1,22 +1,21 @@
 import { Suspense } from "react";
 
-import { JobActions } from "@/components/job-actions";
 import { JobFilters } from "@/components/job-filters";
 import { TodayIntro } from "@/components/run-status";
 import { ListSkeleton } from "@/components/skeletons";
 import { TodayView } from "@/components/today-view";
-import { getCountries, getLastRun, getSourceNames, getTodayJobs } from "@/lib/queries";
+import { buildInbox } from "@/lib/inbox";
+import {
+  getCountries,
+  getLastRun,
+  getProfile,
+  getSourceNames,
+  getStageCounts,
+  getTodayJobs,
+} from "@/lib/queries";
+import { TodayAside } from "@/components/today-aside";
 
 type SP = Record<string, string | string[] | undefined>;
-const PAGE = 60;
-
-function moreLink(sp: SP, limit: number): string {
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp))
-    if (typeof v === "string" && v && k !== "limit") params.set(k, v);
-  params.set("limit", String(limit));
-  return `/?${params}`;
-}
 
 async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -27,23 +26,22 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const source = one(sp.source) || null;
   const country = one(sp.country) || null;
   const q = (one(sp.q) ?? "").trim().slice(0, 80);
-  const limit = Math.max(PAGE, Math.min(500, Number(one(sp.limit)) || PAGE));
+  const filtered = Boolean(q || country || source || remote || paid || minScore);
 
-  const [{ jobs, total }, run, sources, countries] = await Promise.all([
-    getTodayJobs({ minScore, remote, paid, source, country, q, limit }),
+  const [{ jobs, total }, run, sources, countries, stages, profile] = await Promise.all([
+    getTodayJobs({ minScore, remote, paid, source, country, q, limit: 400 }),
     getLastRun(),
     getSourceNames(),
     getCountries(),
+    getStageCounts(),
+    getProfile(),
   ]);
+  const inbox = buildInbox(jobs);
 
   return (
     <TodayView
       intro={
-        <TodayIntro
-          total={total}
-          run={run}
-          filtered={Boolean(q || country || source || remote || paid || minScore)}
-        />
+        <TodayIntro matches={inbox.featured.length} total={total} run={run} filtered={filtered} />
       }
       filters={
         <JobFilters
@@ -58,30 +56,24 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
           countries={countries}
         />
       }
-      jobs={jobs}
-      emptyHint={
+      inbox={inbox}
+      empty={
         q
-          ? `Tidak ada hasil untuk "${q}". Coba kata lain atau hapus filter.`
-          : "Coba longgarkan filter, atau atur bidang yang kamu cari di Pengaturan."
+          ? `Tidak ada yang cocok dengan "${q}".`
+          : filtered
+            ? "Tidak ada lowongan dengan filter ini."
+            : "Semua lowongan sudah kamu tinjau. Yang baru akan muncul besok pagi."
       }
-      total={total}
-      moreHref={total > jobs.length ? moreLink(sp, limit + PAGE) : null}
-      hrefFor={(j) => `/jobs/${j.id}`}
-      actionsFor={(j) => <JobActions jobId={j.id} url={j.url} triage={j.triage} />}
+      hrefBase="/jobs/"
+      interactive
+      aside={<TodayAside stages={stages} fields={profile.fields} base="" interactive />}
     />
   );
 }
 
 export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-5">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hari ini</h1>
-          <ListSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<ListSkeleton />}>
       <Today searchParams={searchParams} />
     </Suspense>
   );

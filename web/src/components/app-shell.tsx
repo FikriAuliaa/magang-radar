@@ -1,18 +1,17 @@
-import { ChartColumn, KanbanSquare, LogOut, Plus, Settings, Sun } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { NavLinks, NavLinksView } from "./nav-links";
 
-export type NavItem = { href: string; label: string; icon: ReactNode };
+export type NavItem = { href: string; label: string };
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "Hari ini", icon: <Sun className="size-[18px]" /> },
-  { href: "/tracker", label: "Tracker", icon: <KanbanSquare className="size-[18px]" /> },
-  { href: "/insight", label: "Insight", icon: <ChartColumn className="size-[18px]" /> },
-  { href: "/settings", label: "Pengaturan", icon: <Settings className="size-[18px]" /> },
+  { href: "/", label: "Hari ini" },
+  { href: "/tracker", label: "Tracker" },
+  { href: "/insight", label: "Insight" },
+  { href: "/settings", label: "Pengaturan" },
 ];
 
 /**
@@ -34,41 +33,41 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh flex-col">
       {banner}
-      <header className="bg-card/90 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-4xl items-center gap-6 px-4">
-          <Link href={base || "/"}>
+      <header className="bg-background/95 sticky top-0 z-30 border-b backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-8 px-4 sm:px-6">
+          <Link href={base || "/"} aria-label="Beranda">
             <Logo />
           </Link>
-          <nav className="hidden gap-1 md:flex">
+          <nav className="hidden h-full gap-6 md:flex">
             <Suspense fallback={<NavLinksView items={items} variant="top" pathname={null} />}>
               <NavLinks items={items} variant="top" />
             </Suspense>
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-4 text-sm">
             {!base && (
-              <Link href="/add" className={buttonVariants({ size: "sm" })}>
+              <Link
+                href="/add"
+                className="hover:text-signal-ink flex items-center gap-1 font-medium"
+              >
                 <Plus className="size-4" />
                 Tambah
               </Link>
             )}
             {logoutAction && (
               <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-sm"
-                  aria-label="Keluar"
-                >
-                  <LogOut className="size-4" />
-                  <span className="hidden sm:inline">Keluar</span>
+                <button type="submit" className="text-muted-foreground hover:text-foreground">
+                  Keluar
                 </button>
               </form>
             )}
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-6 pb-24 md:pb-12">{children}</main>
-      <nav className="bg-card/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-24 sm:px-6 md:pb-16">
+        {children}
+      </main>
+      <nav className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <div className="grid grid-cols-4">
           <Suspense fallback={<NavLinksView items={items} variant="bottom" pathname={null} />}>
             <NavLinks items={items} variant="bottom" />
           </Suspense>

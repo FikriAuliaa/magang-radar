@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useActionState, useRef, useState } from "react";
 
@@ -32,32 +32,11 @@ const triValue = (v: boolean | null) => (v === null ? "" : String(v));
 const selectClass = "border-input bg-background h-9 w-full rounded-lg border px-2.5 text-sm";
 
 function Steps({ step }: { step: 1 | 2 }) {
-  const items = ["Tempel lowongan", "Periksa & simpan"];
+  const label = step === 1 ? "Tempel lowongan" : "Periksa, lalu simpan";
   return (
-    <ol className="text-muted-foreground flex items-center gap-3 text-sm">
-      {items.map((label, i) => {
-        const n = (i + 1) as 1 | 2;
-        const done = n < step;
-        const current = n === step;
-        return (
-          <li key={label} className="flex items-center gap-2">
-            {i > 0 && <span className="bg-border h-px w-6" aria-hidden />}
-            <span
-              className={
-                current
-                  ? "bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full text-xs"
-                  : done
-                    ? "bg-accent text-accent-foreground flex size-5 items-center justify-center rounded-full"
-                    : "flex size-5 items-center justify-center rounded-full border text-xs"
-              }
-            >
-              {done ? <Check className="size-3" /> : n}
-            </span>
-            <span className={current ? "text-foreground font-medium" : undefined}>{label}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <p className="text-muted-foreground text-sm">
+      <span className="font-mono">{step}/2</span> · {label}
+    </p>
   );
 }
 
@@ -132,7 +111,7 @@ export function AddForm() {
 
   if (saveState.status === "ok") {
     return (
-      <div className="bg-card space-y-4 rounded-xl border p-5 sm:p-6">
+      <div className="space-y-4">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           {saveState.merged ? "Sudah ada, sumbernya ditambahkan" : "Lowongan tersimpan"}
         </h1>
@@ -156,7 +135,7 @@ export function AddForm() {
   if (extractState.status === "ok") {
     const x = extractState.extracted;
     return (
-      <form action={saveAction} className="bg-card space-y-6 rounded-xl border p-5 sm:p-6">
+      <form action={saveAction} className="space-y-6">
         <div className="space-y-3">
           <Steps step={2} />
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -253,7 +232,7 @@ export function AddForm() {
   }
 
   return (
-    <form action={submitExtract} className="bg-card space-y-6 rounded-xl border p-5 sm:p-6">
+    <form action={submitExtract} className="space-y-6">
       <div className="space-y-3">
         <Steps step={1} />
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tambah lowongan</h1>
@@ -336,7 +315,7 @@ export function AddForm() {
           {extracting ? "Membaca lowongan…" : "Tambah lowongan"}
         </Button>
         <p className="text-muted-foreground text-xs">
-          {extracting ? "Biasanya 5–10 detik." : "Kamu akan memeriksa hasilnya sebelum disimpan."}
+          {extracting ? "Sekitar 5–10 detik." : "Kamu masih bisa memeriksanya sebelum disimpan."}
         </p>
       </Footer>
     </form>

@@ -19,12 +19,10 @@ async function Form({ searchParams }: { searchParams: Promise<SP> }) {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="bg-card w-full max-w-sm space-y-6 rounded-2xl border p-6 shadow-sm">
+      <div className="w-full max-w-xs space-y-8">
         <div className="space-y-1.5">
           <Logo />
-          <p className="text-muted-foreground text-sm">
-            Lowongan magang yang cocok, dikumpulkan tiap pagi.
-          </p>
+          <p className="text-muted-foreground text-sm">Lowongan magang yang cocok, tiap pagi.</p>
         </div>
         <Suspense fallback={<div className="h-28" />}>
           <Form searchParams={searchParams} />

@@ -86,13 +86,11 @@ export function PushSettings() {
     <div className="space-y-3 text-sm">
       <p>
         {status === "checking" && "Memeriksa…"}
-        {status === "unsupported" &&
-          "Browser ini belum mendukung notifikasi. Di iPhone, tambahkan situs ini lewat “Add to Home Screen”, lalu buka dari ikon di layar utama."}
+        {status === "unsupported" && "Browser ini belum mendukung notifikasi."}
         {status === "denied" &&
-          "Notifikasi diblokir. Izinkan dari pengaturan situs di browser, lalu muat ulang halaman ini."}
-        {status === "off" && "Notifikasi belum aktif di perangkat ini."}
-        {status === "on" &&
-          "Notifikasi aktif di perangkat ini. Kamu akan dikabari tiap pagi kalau ada lowongan yang cocok."}
+          "Diblokir browser. Izinkan notifikasi untuk situs ini, lalu muat ulang."}
+        {status === "off" && "Belum aktif di perangkat ini."}
+        {status === "on" && "Aktif di perangkat ini."}
       </p>
       <div className="flex flex-wrap gap-2">
         {status === "off" && (
@@ -103,7 +101,7 @@ export function PushSettings() {
         {status === "on" && (
           <>
             <Button variant="outline" onClick={test} disabled={pending}>
-              Kirim notifikasi tes
+              Kirim tes
             </Button>
             <Button variant="ghost" onClick={disable} disabled={pending}>
               Matikan
@@ -112,8 +110,7 @@ export function PushSettings() {
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        Di iPhone, notifikasi hanya jalan setelah situs ditambahkan lewat “Add to Home Screen” (iOS
-        16.4 ke atas).
+        Di iPhone: Add to Home Screen dulu, lalu buka dari ikonnya.
       </p>
     </div>
   );

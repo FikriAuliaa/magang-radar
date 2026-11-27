@@ -1,36 +1,32 @@
-import { CircleAlert, CircleCheck, CircleX } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { InsightData } from "@/lib/types";
 import { RunColumns, SkillBars, WeeklyColumns } from "./insight-charts";
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** Each section leads with its finding as a sentence; the chart is the evidence. */
+function Section({
+  label,
+  finding,
+  children,
+}: {
+  label: string;
+  finding: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <section className="bg-card space-y-3 rounded-xl border p-5">
-      <div className="space-y-0.5">
-        <h2 className="font-semibold">{title}</h2>
-        {hint && <p className="text-muted-foreground text-sm">{hint}</p>}
-      </div>
+    <section className="space-y-3 border-t pt-6">
+      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
+      <h2 className="text-lg leading-snug font-medium">{finding}</h2>
       {children}
     </section>
-  );
-}
-
-function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
-  return (
-    <div className="space-y-0.5">
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      {sub && <p className="text-muted-foreground text-xs">{sub}</p>}
-    </div>
   );
 }
 
 function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
     <details className="text-sm">
-      <summary className="text-muted-foreground cursor-pointer text-xs">
-        Lihat sebagai tabel
+      <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-xs">
+        Lihat angkanya
       </summary>
       <table className="mt-2 w-full text-left">
         <thead className="text-muted-foreground text-xs">
@@ -42,7 +38,7 @@ function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][]
             ))}
           </tr>
         </thead>
-        <tbody className="tabular-nums">
+        <tbody className="font-mono text-[13px] tabular-nums">
           {rows.map((r, i) => (
             <tr key={i} className="border-t">
               {r.map((c, j) => (
@@ -59,138 +55,158 @@ function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][]
 }
 
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : "–");
+const dt = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(iso));
 
 /** Insight page body, shared by /insight and /demo/insight. */
 export function InsightView({ data }: { data: InsightData }) {
   const f = data.funnel;
+  const top = data.topSkills[0];
   const okRuns = data.runs.filter((r) => r.status === "success").length;
+  const week = data.weekly.at(-1);
+  const prev = data.weekly.at(-2);
+  const company = data.companies[0];
+
   return (
-    <div className="space-y-4">
-      <header className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Insight</h1>
+    <div className="max-w-3xl space-y-8">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Insight</h1>
         <p className="text-muted-foreground text-sm">
-          Dari {data.jobsInWindow} lowongan yang masuk {data.windowDays} hari terakhir.
+          Dari <span className="font-mono">{data.jobsInWindow}</span> lowongan dalam{" "}
+          {data.windowDays} hari terakhir.
         </p>
       </header>
 
       <Section
-        title="Skill yang paling sering diminta"
-        hint={`${data.windowDays} hari terakhir, jumlah lowongan per skill.`}
+        label="Skill"
+        finding={
+          top
+            ? `${top.skill} paling sering diminta: ${top.count} lowongan.`
+            : "Belum ada data skill."
+        }
       >
-        {data.topSkills.length ? (
+        {data.topSkills.length > 0 && (
           <>
             <SkillBars data={data.topSkills} />
             <DataTable
               head={["Skill", "Lowongan", "Di profilmu"]}
-              rows={data.topSkills.map((s) => [s.skill, s.count, s.inProfile ? "Ya" : "Belum"])}
+              rows={data.topSkills.map((s) => [s.skill, s.count, s.inProfile ? "ya" : "belum"])}
             />
           </>
-        ) : (
-          <p className="text-muted-foreground text-sm">Belum ada data skill.</p>
         )}
       </Section>
 
       <Section
-        title="Skill yang perlu kamu pelajari"
-        hint="Sering diminta, tapi belum ada di profilmu."
+        label="Yang perlu dipelajari"
+        finding={
+          data.gaps.length
+            ? `${data.gaps[0].skill} sering muncul tapi belum ada di profilmu.`
+            : "Profilmu sudah mencakup skill yang paling dicari."
+        }
       >
-        {data.gaps.length ? (
-          <ul className="divide-y rounded-lg border text-sm">
-            {data.gaps.map((g) => (
-              <li key={g.skill} className="flex justify-between px-3 py-2">
-                <span>{g.skill}</span>
-                <span className="text-muted-foreground tabular-nums">{g.count} lowongan</span>
-              </li>
+        {data.gaps.length > 1 && (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Lainnya: </span>
+            {data.gaps.slice(1).map((g, i) => (
+              <span key={g.skill}>
+                {i > 0 && ", "}
+                {g.skill} <span className="text-muted-foreground font-mono text-xs">{g.count}</span>
+              </span>
             ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            Profilmu sudah mencakup skill yang paling dicari.
           </p>
         )}
       </Section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section title="Lowongan baru per minggu">
-          {data.weekly.length ? (
-            <WeeklyColumns data={data.weekly} />
-          ) : (
-            <p className="text-muted-foreground text-sm">Belum ada data.</p>
-          )}
-        </Section>
-        <Section title="Perusahaan paling aktif" hint={`${data.windowDays} hari terakhir.`}>
-          <ul className="space-y-1.5 text-sm">
-            {data.companies.map((c) => (
-              <li key={c.company} className="flex justify-between gap-3">
-                <span className="truncate">{c.company}</span>
-                <span className="text-muted-foreground tabular-nums">{c.count}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      </div>
-
-      <Section title="Perjalanan lamaran" hint="Berapa lamaran yang sampai di tiap tahap.">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          <Stat label="Disimpan" value={f.saved} />
-          <Stat
-            label="Dilamar"
-            value={f.applied}
-            sub={pct(f.applied, f.saved) + " dari disimpan"}
-          />
-          <Stat
-            label="Interview"
-            value={f.interview}
-            sub={pct(f.interview, f.applied) + " dari dilamar"}
-          />
-          <Stat label="Offer" value={f.offer} sub={pct(f.offer, f.applied) + " dari dilamar"} />
-          <Stat
-            label="Tingkat respons"
-            value={pct(f.responded, f.applied)}
-            sub="dilamar yang dibalas"
-          />
-        </div>
+      <Section
+        label="Per minggu"
+        finding={
+          week
+            ? `${week.count} lowongan baru minggu ini${prev ? (week.count >= prev.count ? `, naik dari ${prev.count}.` : `, turun dari ${prev.count}.`) : "."}`
+            : "Belum ada data."
+        }
+      >
+        {data.weekly.length > 1 && <WeeklyColumns data={data.weekly} />}
       </Section>
 
       <Section
-        title="Riwayat pipeline"
-        hint={`${okRuns} dari ${data.runs.length} run terakhir sukses. Tinggi batang = lowongan baru.`}
+        label="Perusahaan"
+        finding={
+          company
+            ? `${company.company} paling banyak membuka lowongan (${company.count}).`
+            : "Belum ada data."
+        }
       >
-        {data.runs.length ? (
+        <ol className="space-y-1 text-sm">
+          {data.companies.slice(1).map((c) => (
+            <li key={c.company} className="flex justify-between gap-3">
+              <span className="truncate">{c.company}</span>
+              <span className="text-muted-foreground font-mono">{c.count}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section
+        label="Lamaran"
+        finding={
+          f.saved
+            ? `Dari ${f.saved} lowongan yang kamu simpan, ${f.applied} sudah dilamar${f.applied ? ` dan ${pct(f.responded, f.applied)} dibalas` : ""}.`
+            : "Belum ada lowongan yang kamu simpan."
+        }
+      >
+        <dl className="grid grid-cols-5 gap-2 text-center">
+          {(
+            [
+              ["Disimpan", f.saved],
+              ["Dilamar", f.applied],
+              ["Interview", f.interview],
+              ["Offer", f.offer],
+              ["Ditolak", f.rejected],
+            ] as const
+          ).map(([label, n]) => (
+            <div key={label} className="border-t pt-2">
+              <dd className="font-mono text-xl">{n}</dd>
+              <dt className="text-muted-foreground text-xs">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section
+        label="Pipeline"
+        finding={
+          data.runs.length
+            ? `${okRuns} dari ${data.runs.length} pengecekan terakhir berjalan lancar.`
+            : "Pipeline belum pernah jalan."
+        }
+      >
+        {data.runs.length > 0 && (
           <>
-            <ul
-              className="text-muted-foreground flex flex-wrap gap-4 text-xs"
-              aria-label="Keterangan"
-            >
-              <li className="flex items-center gap-1.5">
-                <CircleCheck className="text-status-good size-3.5" /> Sukses
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CircleAlert className="text-status-warning size-3.5" /> Sebagian sumber gagal
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CircleX className="text-status-critical size-3.5" /> Gagal
-              </li>
-            </ul>
             <RunColumns data={data.runs} />
+            <p className="text-muted-foreground text-xs">
+              Tinggi batang = lowongan baru. Warna: hijau lancar, kuning sebagian sumber gagal,
+              merah gagal.
+            </p>
             <DataTable
               head={["Waktu", "Status", "Baru", "Durasi"]}
-              rows={[...data.runs].reverse().map((r) => [
-                new Intl.DateTimeFormat("id-ID", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: "Asia/Jakarta",
-                }).format(new Date(r.startedAt)),
-                { success: "Sukses", partial: "Sebagian", failed: "Gagal", running: "Berjalan" }[
-                  r.status
-                ],
-                r.jobsNew,
-                r.durationSec != null ? `${Math.max(1, Math.round(r.durationSec / 60))} mnt` : "–",
-              ])}
+              rows={[...data.runs]
+                .reverse()
+                .map((r) => [
+                  dt(r.startedAt),
+                  { success: "lancar", partial: "sebagian", failed: "gagal", running: "berjalan" }[
+                    r.status
+                  ],
+                  r.jobsNew,
+                  r.durationSec != null
+                    ? `${Math.max(1, Math.round(r.durationSec / 60))} mnt`
+                    : "–",
+                ])}
             />
           </>
-        ) : (
-          <p className="text-muted-foreground text-sm">Pipeline belum pernah jalan.</p>
         )}
       </Section>
     </div>

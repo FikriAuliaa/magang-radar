@@ -6,6 +6,9 @@ import { TodayIntro } from "@/components/run-status";
 import { ListSkeleton } from "@/components/skeletons";
 import { TodayView } from "@/components/today-view";
 import { getDemo } from "@/lib/demo-server";
+import { buildInbox } from "@/lib/inbox";
+import { TodayAside } from "@/components/today-aside";
+import { DEMO_PROFILE } from "@/lib/demo-data";
 
 export const metadata: Metadata = { title: "Demo" };
 
@@ -22,17 +25,15 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const q = (one(sp.q) ?? "").trim().toLowerCase();
 
   const fresh = demo.jobs.filter((j) => j.triage === "new");
-  const jobs = fresh
-    .filter(
-      (j) =>
-        j.score >= minScore &&
-        (!remote || j.isRemote) &&
-        (!paid || j.isPaid) &&
-        (!source || j.sources.includes(source)) &&
-        (!country || j.country === country) &&
-        (!q || [j.title, j.company ?? "", ...j.skills].join(" ").toLowerCase().includes(q)),
-    )
-    .sort((a, b) => b.score - a.score);
+  const jobs = fresh.filter(
+    (j) =>
+      j.score >= minScore &&
+      (!remote || j.isRemote) &&
+      (!paid || j.isPaid) &&
+      (!source || j.sources.includes(source)) &&
+      (!country || j.country === country) &&
+      (!q || [j.title, j.company ?? "", ...j.skills].join(" ").toLowerCase().includes(q)),
+  );
   const countries = Object.entries(
     fresh.reduce<Record<string, number>>((acc, j) => {
       if (j.country) acc[j.country] = (acc[j.country] ?? 0) + 1;
@@ -41,11 +42,13 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   )
     .map(([c, n]) => ({ country: c, n }))
     .sort((a, b) => b.n - a.n);
+  const inbox = buildInbox(jobs);
 
   return (
     <TodayView
       intro={
         <TodayIntro
+          matches={inbox.featured.length}
           total={jobs.length}
           run={demo.lastRun}
           filtered={Boolean(q || country || source || remote || paid || minScore)}
@@ -64,8 +67,21 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
           countries={countries}
         />
       }
-      jobs={jobs}
-      hrefFor={(j) => `/demo/jobs/${j.id}`}
+      inbox={inbox}
+      empty="Tidak ada lowongan dengan filter ini."
+      hrefBase="/demo/jobs/"
+      interactive={false}
+      aside={
+        <TodayAside
+          stages={demo.applications.reduce<Record<string, number>>(
+            (acc, a) => ({ ...acc, [a.stage]: (acc[a.stage] ?? 0) + 1 }),
+            {},
+          )}
+          fields={DEMO_PROFILE.fields}
+          base="/demo"
+          interactive={false}
+        />
+      }
     />
   );
 }

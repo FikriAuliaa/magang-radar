@@ -8,24 +8,9 @@ import { toast } from "sonner";
 import { moveApplication, updateNotes } from "@/app/actions/tracker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDate, STAGE_LABELS } from "@/lib/format";
+import { cleanTitle, formatDate, STAGE_LABELS } from "@/lib/format";
 import { type ApplicationItem, type Stage, STAGES } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const STAGE_DOT: Record<Stage, string> = {
-  saved: "bg-slate-400",
-  applied: "bg-blue-500",
-  interview: "bg-violet-500",
-  offer: "bg-emerald-500",
-  rejected: "bg-rose-400",
-};
-const STAGE_BG: Record<Stage, string> = {
-  saved: "bg-slate-100/70 dark:bg-slate-500/10",
-  applied: "bg-blue-50 dark:bg-blue-500/10",
-  interview: "bg-violet-50 dark:bg-violet-500/10",
-  offer: "bg-emerald-50 dark:bg-emerald-500/10",
-  rejected: "bg-rose-50 dark:bg-rose-500/10",
-};
 
 function AppCard({
   app,
@@ -62,15 +47,13 @@ function AppCard({
     });
 
   return (
-    <div
-      className={cn("bg-card space-y-1.5 rounded-lg border p-3 shadow-xs", pending && "opacity-60")}
-    >
+    <div className={cn("space-y-1.5 border-b py-3", pending && "opacity-60")}>
       <div className="flex items-start justify-between gap-2">
         <Link
           href={jobHref}
           className="line-clamp-2 text-sm leading-snug font-medium hover:underline"
         >
-          {app.job.title}
+          {cleanTitle(app.job.title)}
         </Link>
         {app.job.url && (
           <a
@@ -85,7 +68,7 @@ function AppCard({
         )}
       </div>
       <p className="text-muted-foreground truncate text-xs">
-        {app.job.company ?? "-"} · skor {Math.round(app.job.score)}
+        {app.job.company ?? "-"} · <span className="font-mono">{Math.round(app.job.score)}</span>
       </p>
       {app.appliedAt && (
         <p className="text-muted-foreground text-xs">Dilamar {formatDate(app.appliedAt)}</p>
@@ -164,16 +147,12 @@ export function Kanban({
   jobHrefPrefix?: string;
 }) {
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0">
       {STAGES.map((stage) => {
         const items = apps.filter((a) => a.stage === stage);
         return (
-          <section
-            key={stage}
-            className={cn("w-64 shrink-0 snap-start rounded-xl p-2 md:w-auto", STAGE_BG[stage])}
-          >
-            <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-medium">
-              <span className={cn("size-2 rounded-full", STAGE_DOT[stage])} aria-hidden />
+          <section key={stage} className="w-64 shrink-0 snap-start md:w-auto">
+            <h2 className="border-foreground/80 mb-2 flex items-baseline gap-2 border-b-2 pb-2 text-sm font-medium">
               {STAGE_LABELS[stage]}
               <span className="text-muted-foreground ml-auto text-xs font-normal">
                 {items.length}
@@ -189,7 +168,7 @@ export function Kanban({
                 />
               ))}
               {items.length === 0 && (
-                <p className="text-muted-foreground px-1 py-3 text-xs">Belum ada.</p>
+                <p className="text-muted-foreground py-3 text-xs">Belum ada.</p>
               )}
             </div>
           </section>

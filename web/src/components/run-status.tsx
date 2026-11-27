@@ -1,26 +1,37 @@
 import { formatDateTime } from "@/lib/format";
 import type { RunSummary } from "@/lib/types";
 
-/** One natural sentence about the job count and the last pipeline run. */
+/** Headline + one quiet line about freshness. Written as a person would say it. */
 export function TodayIntro({
+  matches,
   total,
   run,
   filtered = false,
 }: {
+  matches: number;
   total: number;
   run: RunSummary | null;
   filtered?: boolean;
 }) {
-  const runText = !run
+  const headline = filtered
+    ? `${total} lowongan sesuai pencarianmu.`
+    : matches > 0
+      ? `${matches} lowongan cocok untukmu.`
+      : total > 0
+        ? "Belum ada yang benar-benar cocok."
+        : "Belum ada lowongan baru.";
+  const time = run ? formatDateTime(run.startedAt).split(", ").pop() : null;
+  const fresh = !run
     ? "Pipeline belum pernah jalan."
-    : run.status === "running"
-      ? "Pipeline sedang berjalan."
-      : run.status === "failed"
-        ? `Pipeline terakhir gagal (${formatDateTime(run.startedAt)}).`
-        : `Terakhir diperbarui ${formatDateTime(run.startedAt)}, ${run.jobsNew} lowongan baru masuk${run.status === "partial" ? " (sebagian sumber gagal)" : ""}.`;
+    : run.status === "failed"
+      ? `Pengecekan terakhir (${formatDateTime(run.startedAt)}) gagal.`
+      : run.jobsNew > 0
+        ? `Dicek pukul ${time}, ${run.jobsNew} lowongan baru masuk.`
+        : `Dicek pukul ${time}, belum ada yang baru.`;
   return (
-    <p className="text-muted-foreground text-sm">
-      {total} lowongan {filtered ? "sesuai filter" : "belum kamu tinjau"}. {runText}
-    </p>
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{headline}</h1>
+      <p className="text-muted-foreground text-sm">{fresh}</p>
+    </>
   );
 }

@@ -1,88 +1,55 @@
-import { CalendarClock } from "lucide-react";
-import type { ReactNode } from "react";
-
-import { countryLabel, deadlineHint, WORK_TYPE_LABELS } from "@/lib/format";
+import { deadlineHint } from "@/lib/format";
 import type { JobListItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const CHIP = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
-
-export function Chip({
-  tone,
-  children,
-}: {
-  tone: "violet" | "green" | "sky" | "red" | "gray";
-  children: ReactNode;
-}) {
-  const tones = {
-    violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
-    green: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-    sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
-    red: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
-    gray: "bg-muted text-muted-foreground",
-  };
-  return <span className={cn(CHIP, tones[tone])}>{children}</span>;
-}
-
 type Meta = Pick<JobListItem, "workType" | "isPaid" | "isRemote" | "deadline">;
 
-/** Coloured chips: Magang (violet), Berbayar (green), Remote (sky), close deadline (red). */
+/** "magang · berbayar · remote · deadline besok", lowercase plain text; only the deadline is coloured. */
 export function JobMeta({ job, className }: { job: Meta; className?: string }) {
+  const parts = [
+    job.workType === "internship" ? "magang" : job.workType === "fulltime" ? "full-time" : null,
+    job.isPaid ? "berbayar" : null,
+    job.isRemote ? "remote" : null,
+  ].filter(Boolean) as string[];
   const deadline = deadlineHint(job.deadline);
-  if (job.workType !== "internship" && !job.isPaid && !job.isRemote && !deadline) return null;
+  if (!parts.length && !deadline) return null;
   return (
-    <div className={cn("flex flex-wrap gap-1.5", className)}>
-      {job.workType === "internship" && <Chip tone="violet">{WORK_TYPE_LABELS.internship}</Chip>}
-      {job.isPaid && <Chip tone="green">Berbayar</Chip>}
-      {job.isRemote && <Chip tone="sky">Remote</Chip>}
+    <span className={cn("text-muted-foreground", className)}>
+      {parts.join(" · ")}
       {deadline && (
-        <Chip tone="red">
-          <CalendarClock className="size-3" />
-          {deadline}
-        </Chip>
+        <>
+          {parts.length > 0 && " · "}
+          <span className="text-signal-ink font-medium">{deadline}</span>
+        </>
       )}
-    </div>
+    </span>
   );
 }
 
-/** Skill chips; skills on the profile come first and are highlighted. */
-export function SkillList({
-  skills,
-  matched,
-  max = 6,
-}: {
-  skills: string[];
-  matched: string[];
-  max?: number;
-}) {
+/** One line of reasons instead of a cloud of chips: "cocok: SQL, Python, Docker". */
+export function MatchLine({ matched, className }: { matched: string[]; className?: string }) {
+  if (!matched.length) return null;
+  return (
+    <span className={cn("text-muted-foreground", className)}>
+      cocok: <span className="text-foreground">{matched.join(", ")}</span>
+    </span>
+  );
+}
+
+/** Full skill list as plain comma text, profile matches in the foreground colour. */
+export function SkillList({ skills, matched }: { skills: string[]; matched: string[] }) {
   if (!skills.length) return null;
   const m = new Set(matched.map((s) => s.toLowerCase()));
-  const sorted = [...skills].sort(
-    (a, b) => Number(m.has(b.toLowerCase())) - Number(m.has(a.toLowerCase())),
-  );
-  const shown = sorted.slice(0, max);
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {shown.map((s) => (
-        <span
-          key={s}
-          className={cn(
-            "rounded-md border px-1.5 py-0.5 text-xs",
-            m.has(s.toLowerCase())
-              ? "border-primary/30 bg-accent text-accent-foreground font-medium"
-              : "text-muted-foreground bg-muted border-transparent",
-          )}
-        >
-          {s}
+    <p className="text-muted-foreground text-sm leading-relaxed">
+      {skills.map((s, i) => (
+        <span key={s}>
+          {i > 0 && ", "}
+          <span className={m.has(s.toLowerCase()) ? "text-foreground font-medium" : undefined}>
+            {s}
+          </span>
         </span>
       ))}
-      {sorted.length > max && (
-        <span className="text-muted-foreground px-1 py-0.5 text-xs">+{sorted.length - max}</span>
-      )}
-    </div>
+    </p>
   );
-}
-
-export function placeLine(job: Pick<JobListItem, "location" | "country">): string | null {
-  return job.location ?? (job.country ? countryLabel(job.country) : null);
 }
