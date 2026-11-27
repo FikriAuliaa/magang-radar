@@ -1,0 +1,71 @@
+import { Suspense } from "react";
+
+import { JobActions } from "@/components/job-actions";
+import { JobFilters } from "@/components/job-filters";
+import { RunStatus } from "@/components/run-status";
+import { ListSkeleton } from "@/components/skeletons";
+import { TodayView } from "@/components/today-view";
+import { getLastRun, getSourceNames, getTodayJobs } from "@/lib/queries";
+
+type SP = Record<string, string | string[] | undefined>;
+const PAGE = 60;
+
+function moreLink(sp: SP, limit: number): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp))
+    if (typeof v === "string" && k !== "limit") params.set(k, v);
+  params.set("limit", String(limit));
+  return `/?${params}`;
+}
+
+async function Today({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const minScore = Math.max(0, Math.min(100, Number(one(sp.min) ?? 0) || 0));
+  const remote = one(sp.remote) === "1";
+  const paid = one(sp.paid) === "1";
+  const source = one(sp.source) || null;
+  const limit = Math.max(PAGE, Math.min(500, Number(one(sp.limit)) || PAGE));
+
+  const [{ jobs, total }, run, sources] = await Promise.all([
+    getTodayJobs({ minScore, remote, paid, source, limit }),
+    getLastRun(),
+    getSourceNames(),
+  ]);
+
+  return (
+    <TodayView
+      header={<RunStatus run={run} />}
+      filters={
+        <JobFilters
+          action="/"
+          minScore={minScore}
+          remote={remote}
+          paid={paid}
+          source={source}
+          sources={sources}
+        />
+      }
+      jobs={jobs}
+      total={total}
+      moreHref={total > jobs.length ? moreLink(sp, limit + PAGE) : null}
+      hrefFor={(j) => `/jobs/${j.id}`}
+      actionsFor={(j) => <JobActions jobId={j.id} url={j.url} triage={j.triage} />}
+    />
+  );
+}
+
+export default function TodayPage({ searchParams }: PageProps<"/">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <h1 className="text-2xl font-semibold">Hari ini</h1>
+          <ListSkeleton />
+        </div>
+      }
+    >
+      <Today searchParams={searchParams} />
+    </Suspense>
+  );
+}

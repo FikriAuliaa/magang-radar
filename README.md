@@ -66,4 +66,26 @@ Tables: `sources`, `raw_items` (immutable ingest log, unique `content_hash`), `j
 `job_sources` (lineage), `applications`, `application_events`, `profile` (single row),
 `push_subscriptions`, `pipeline_runs`.
 
+### Web app
+
+Next.js 16 (App Router, Cache Components) reading the same Postgres. Pages: **Hari ini**
+(new jobs by score, filters), **Detail** (summary, score breakdown, source lineage),
+**Tracker** (5-stage kanban; every move writes `application_events`), **Pengaturan**
+(profile + weights; saving re-scores all new jobs), **Tambah manual** (paste text and/or a
+screenshot → Claude extracts fields → review → saved through the same dedup + scoring).
+
+Auth is single-user: `ADMIN_PASSWORD` → signed JWT cookie (`jose`), checked in
+`src/proxy.ts` (Next 16's name for middleware) and again in every Server Action.
+
+Scoring, normalization and dedup exist in Python (pipeline) and TypeScript (`web/src/lib/`).
+Both are tested against the same fixtures in `pipeline/tests/fixtures/`
+(`score_cases.json`, `text_cases.json`); `pipeline/scripts/export_shared.py` regenerates the
+shared skill dictionary and text cases, and a pytest guard fails if they drift.
+
+```bash
+cd web
+npm run dev        # http://localhost:3000
+npm test           # TS/Python parity tests
+```
+
 Copy `.env.example` to `.env` in each folder and fill in values. Never commit `.env`.
