@@ -61,3 +61,61 @@ export const RUN_STATUS_LABELS = {
   partial: "Sebagian",
   failed: "Gagal",
 } as const;
+
+export const SOURCE_LABELS: Record<string, string> = {
+  "gmail-job-alerts": "Email alert",
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  manual: "Manual",
+  instagram: "Instagram",
+};
+export const sourceLabel = (s: string) => SOURCE_LABELS[s] ?? s;
+
+const COUNTRY_LABELS: Record<string, string> = {
+  Indonesia: "Indonesia",
+  Singapore: "Singapura",
+  Malaysia: "Malaysia",
+  Thailand: "Thailand",
+  Philippines: "Filipina",
+  Vietnam: "Vietnam",
+  India: "India",
+  Japan: "Jepang",
+  China: "Tiongkok",
+  "Hong Kong": "Hong Kong",
+  Taiwan: "Taiwan",
+  "South Korea": "Korea Selatan",
+  Australia: "Australia",
+  "New Zealand": "Selandia Baru",
+  "United States": "Amerika Serikat",
+  "United Kingdom": "Inggris",
+  Ireland: "Irlandia",
+  Germany: "Jerman",
+  France: "Prancis",
+  Netherlands: "Belanda",
+  Spain: "Spanyol",
+  Poland: "Polandia",
+  Canada: "Kanada",
+  "United Arab Emirates": "Uni Emirat Arab",
+  Qatar: "Qatar",
+  "Saudi Arabia": "Arab Saudi",
+  Brazil: "Brasil",
+  Mexico: "Meksiko",
+};
+export const countryLabel = (c: string) => COUNTRY_LABELS[c] ?? c;
+
+/** "deadline besok", "deadline 5 hari lagi", "deadline lewat" — or null when far/unknown. */
+export function deadlineHint(deadline: string | null, now = new Date()): string | null {
+  const d = daysUntil(deadline, now);
+  if (d === null) return null;
+  if (d < 0) return "deadline lewat";
+  if (d === 0) return "deadline hari ini";
+  if (d === 1) return "deadline besok";
+  if (d <= 7) return `deadline ${d} hari lagi`;
+  return null;
+}
+
+export function scoreTone(score: number): string {
+  if (score >= 70) return "text-emerald-700 dark:text-emerald-400";
+  if (score >= 50) return "text-amber-700 dark:text-amber-400";
+  return "text-muted-foreground";
+}

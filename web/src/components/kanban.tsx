@@ -7,18 +7,17 @@ import { toast } from "sonner";
 
 import { moveApplication, updateNotes } from "@/app/actions/tracker";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, STAGE_LABELS } from "@/lib/format";
 import { type ApplicationItem, type Stage, STAGES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const COLUMN_TONE: Record<Stage, string> = {
-  saved: "border-t-slate-400",
-  applied: "border-t-sky-500",
-  interview: "border-t-violet-500",
-  offer: "border-t-emerald-500",
-  rejected: "border-t-red-500",
+const STAGE_DOT: Record<Stage, string> = {
+  saved: "bg-stone-400",
+  applied: "bg-sky-500",
+  interview: "bg-violet-500",
+  offer: "bg-emerald-500",
+  rejected: "bg-red-400",
 };
 
 function AppCard({
@@ -56,7 +55,7 @@ function AppCard({
     });
 
   return (
-    <Card className={cn("gap-2 p-3", pending && "opacity-60")}>
+    <div className={cn("bg-card space-y-1.5 rounded-md border p-3", pending && "opacity-60")}>
       <div className="flex items-start justify-between gap-2">
         <Link
           href={jobHref}
@@ -141,7 +140,7 @@ function AppCard({
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -161,21 +160,21 @@ export function Kanban({
         return (
           <section
             key={stage}
-            className={cn(
-              "bg-muted/40 w-64 shrink-0 snap-start rounded-xl border border-t-4 p-2 md:w-auto",
-              COLUMN_TONE[stage],
-            )}
+            className="bg-muted/50 w-64 shrink-0 snap-start rounded-lg p-2 md:w-auto"
           >
-            <h2 className="mb-2 flex items-center justify-between px-1 text-sm font-medium">
+            <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-medium">
+              <span className={cn("size-2 rounded-full", STAGE_DOT[stage])} aria-hidden />
               {STAGE_LABELS[stage]}
-              <span className="text-muted-foreground text-xs">{items.length}</span>
+              <span className="text-muted-foreground ml-auto text-xs font-normal">
+                {items.length}
+              </span>
             </h2>
             <div className="space-y-2">
               {items.map((a) => (
                 <AppCard key={a.id} app={a} readOnly={readOnly} jobHref={jobHref(a.job.id)} />
               ))}
               {items.length === 0 && (
-                <p className="text-muted-foreground px-1 py-4 text-center text-xs">Kosong</p>
+                <p className="text-muted-foreground px-1 py-3 text-xs">Belum ada.</p>
               )}
             </div>
           </section>

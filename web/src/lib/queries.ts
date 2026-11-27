@@ -17,6 +17,7 @@ function toListItem(r: Row): JobListItem {
     title: r.title as string,
     company: (r.company as string) ?? null,
     location: (r.location as string) ?? null,
+    country: (r.country as string) ?? null,
     isRemote: (r.is_remote as boolean) ?? null,
     isPaid: (r.is_paid as boolean) ?? null,
     workType: r.work_type as JobListItem["workType"],
@@ -36,6 +37,7 @@ export type JobFilters = {
   remote: boolean;
   paid: boolean;
   source: string | null;
+  country: string | null;
   limit: number;
 };
 
@@ -50,6 +52,7 @@ export async function getTodayJobs(f: JobFilters): Promise<{ jobs: JobListItem[]
     where j.triage = 'new' and j.score >= ${f.minScore}
       ${f.remote ? sql`and j.is_remote is true` : sql``}
       ${f.paid ? sql`and j.is_paid is true` : sql``}
+      ${f.country ? sql`and j.country = ${f.country}` : sql``}
     group by j.id
     ${f.source ? sql`having ${f.source} = any(array_agg(s.name))` : sql``}
     order by j.score desc, j.first_seen_at desc
@@ -61,6 +64,16 @@ export async function getSourceNames(): Promise<string[]> {
   await requireAuth();
   const { rows } = await db().execute(sql`select name from sources where enabled order by id`);
   return rows.map((r) => r.name as string);
+}
+
+/** Countries of current new jobs, most common first (for the filter). */
+export async function getCountries(): Promise<{ country: string; n: number }[]> {
+  await requireAuth();
+  const { rows } = await db().execute(sql`
+    select country, count(*)::int as n from jobs
+    where triage = 'new' and country is not null
+    group by country order by n desc, country`);
+  return rows.map((r) => ({ country: r.country as string, n: Number(r.n) }));
 }
 
 export async function getLastRun(): Promise<RunSummary | null> {

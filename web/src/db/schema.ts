@@ -114,6 +114,8 @@ export const jobs = pgTable(
     company: text("company"),
     companyNorm: text("company_norm").notNull().default(""),
     location: text("location"),
+    /** Derived from `location` (normalize.country_from_location / text.ts countryFromLocation). */
+    country: text("country"),
     isRemote: boolean("is_remote"),
     workType: workType("work_type").notNull().default("unknown"),
     isPaid: boolean("is_paid"),
@@ -138,6 +140,7 @@ export const jobs = pgTable(
     index("jobs_first_seen_at_idx").on(t.firstSeenAt),
     index("jobs_dedup_key_idx").on(t.dedupKey),
     index("jobs_company_norm_idx").on(t.companyNorm),
+    index("jobs_country_idx").on(t.country),
   ],
 );
 

@@ -13,7 +13,7 @@ import { textArray } from "@/lib/sql-helpers";
 import { findDuplicate, makeDedupKey, WINDOW_DAYS } from "@/lib/dedup";
 import { type ExtractedJob, ExtractedJobSchema, extractJob, type ImageInput } from "@/lib/extract";
 import { scoreJob, todayWib } from "@/lib/score";
-import { normalizeCompany, normalizeSkills, normalizeTitle } from "@/lib/text";
+import { countryFromLocation, normalizeCompany, normalizeSkills, normalizeTitle } from "@/lib/text";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -206,9 +206,10 @@ export async function saveManual(_prev: SaveState, formData: FormData): Promise<
         on conflict (content_hash) do nothing returning id, source_id
       ),
       j as (
-        insert into jobs (title, company, company_norm, location, is_remote, work_type, is_paid,
+        insert into jobs (title, company, company_norm, location, country, is_remote, work_type, is_paid,
           duration_months, deadline, summary, skills, url, dedup_key, score, score_breakdown)
-        select ${job.title}, ${job.company}, ${companyNorm}, ${job.location}, ${job.is_remote},
+        select ${job.title}, ${job.company}, ${companyNorm}, ${job.location},
+          ${countryFromLocation(job.location)}, ${job.is_remote},
           ${job.work_type}::work_type, ${job.is_paid}, ${job.duration_months}, ${job.deadline}::date,
           ${job.summary_id}, ${textArray(job.skills)}, ${url}, ${makeDedupKey(job.company, job.title)},
           ${score}, ${JSON.stringify(breakdown)}::jsonb

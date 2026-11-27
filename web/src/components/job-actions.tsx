@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ExternalLink, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
@@ -11,12 +11,10 @@ export function JobActions({
   jobId,
   url,
   triage,
-  compact = true,
 }: {
   jobId: string;
   url: string | null;
   triage: "new" | "saved" | "dismissed";
-  compact?: boolean;
 }) {
   const [pending, start] = useTransition();
   const run = (fn: (id: string) => Promise<void>, msg: string) =>
@@ -30,16 +28,15 @@ export function JobActions({
     });
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="-mr-2 flex items-center gap-0.5">
       {url && (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md"
-          aria-label="Buka link lowongan"
+          className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-0.5 rounded-md px-2 text-[0.8rem]"
         >
-          <ExternalLink className="size-4" />
+          Buka <ArrowUpRight className="size-3.5" />
         </a>
       )}
       {triage === "new" ? (
@@ -47,27 +44,30 @@ export function JobActions({
           <Button
             size="sm"
             variant="ghost"
+            className="text-muted-foreground"
             disabled={pending}
-            onClick={() => run(dismissJob, "Diabaikan")}
+            onClick={() => run(dismissJob, "Disembunyikan dari Hari ini")}
           >
-            <X className="size-4" />
-            {!compact && "Abaikan"}
-            {compact && <span className="sr-only">Abaikan</span>}
+            Lewati
           </Button>
-          <Button size="sm" disabled={pending} onClick={() => run(saveJob, "Disimpan ke Tracker")}>
-            <Bookmark className="size-4" />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-primary hover:text-primary font-medium"
+            disabled={pending}
+            onClick={() => run(saveJob, "Masuk ke Tracker")}
+          >
             Simpan
           </Button>
         </>
       ) : (
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           disabled={pending}
-          onClick={() => run(restoreJob, "Dikembalikan ke Hari ini")}
+          onClick={() => run(restoreJob, "Kembali ke Hari ini")}
         >
-          <RotateCcw className="size-4" />
-          {triage === "saved" ? "Kembalikan" : "Batalkan abaikan"}
+          {triage === "saved" ? "Keluarkan dari Tracker" : "Tampilkan lagi"}
         </Button>
       )}
     </div>

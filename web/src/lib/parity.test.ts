@@ -9,7 +9,13 @@ import { describe, expect, it } from "vitest";
 import { findDuplicate, titleSimilarity } from "./dedup";
 import { ratio, tokenSortRatio } from "./fuzz";
 import { scoreJob, type ScoreInput, type ScoreProfile } from "./score";
-import { containsKeyword, normalizeCompany, normalizeSkills, normalizeTitle } from "./text";
+import {
+  containsKeyword,
+  countryFromLocation,
+  normalizeCompany,
+  normalizeSkills,
+  normalizeTitle,
+} from "./text";
 
 const FIXTURES = join(__dirname, "../../../pipeline/tests/fixtures");
 const load = (name: string) => JSON.parse(readFileSync(join(FIXTURES, name), "utf8"));
@@ -28,6 +34,7 @@ const scoreCases = load("score_cases.json") as {
 type Pair = { input: string; expected: string };
 const text = load("text_cases.json") as {
   companies: Pair[];
+  countries: { input: string; expected: string | null }[];
   titles: Pair[];
   keywords: { text: string; keyword: string; expected: boolean }[];
   similarity: {
@@ -54,6 +61,9 @@ describe("score parity", () => {
 describe("text parity", () => {
   it.each(text.companies)("company $input", ({ input, expected }) =>
     expect(normalizeCompany(input)).toBe(expected),
+  );
+  it.each(text.countries)("country $input", ({ input, expected }) =>
+    expect(countryFromLocation(input)).toBe(expected),
   );
   it.each(text.titles)("title $input", ({ input, expected }) =>
     expect(normalizeTitle(input)).toBe(expected),

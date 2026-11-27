@@ -18,7 +18,7 @@ from .db import NewJob, PendingItem, Store
 from .dedup import WINDOW_DAYS, find_duplicate, make_dedup_key
 from .extract import BudgetExhausted, ExtractedJob, ExtractionError, Extractor
 from .models import Profile, RawItem, ScoreInput
-from .normalize import normalize_company, normalize_skills
+from .normalize import country_from_location, normalize_company, normalize_skills
 from .notify import TopJob, build_message
 from .quality import QualityInputs, run_checks
 from .score import WIB, score_job
@@ -137,6 +137,7 @@ def _process_item(
                     company=job.company,
                     company_norm=company_norm,
                     location=job.location,
+                    country=country_from_location(job.location),
                     is_remote=job.is_remote,
                     work_type=job.work_type,
                     is_paid=job.is_paid,

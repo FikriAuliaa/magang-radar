@@ -38,7 +38,7 @@ Stages: **ingest** (Gmail job-alert emails over IMAP, plus Greenhouse/Lever publ
 boards in `pipeline/config/companies.yaml` and a cheap title filter for internship-like roles) → **pre-LLM dedup** (API sources already
 give title + company, so repeats are merged without an LLM call) → **extract** (Claude Haiku,
 structured output validated by pydantic, capped by `MAX_LLM_CALLS`, cached per `content_hash`)
-→ **normalize** (company, title, canonical skills) → **dedup** (same company + rapidfuzz
+→ **normalize** (company, title, canonical skills, country from location) → **dedup** (same company + rapidfuzz
 `token_set_ratio ≥ 90` within 30 days; duplicates add a `job_sources` lineage row) → **score**
 (0–100 with a stored breakdown) → **quality checks** → run summary in `pipeline_runs`.
 A failing source makes the run `partial`, never aborts it.
@@ -69,7 +69,7 @@ Tables: `sources`, `raw_items` (immutable ingest log, unique `content_hash`), `j
 ### Web app
 
 Next.js 16 (App Router, Cache Components) reading the same Postgres. Pages: **Hari ini**
-(new jobs by score, filters), **Detail** (summary, score breakdown, source lineage),
+(new jobs by score; filters for country, score, source, remote, paid), **Detail** (summary, score breakdown, source lineage),
 **Tracker** (5-stage kanban; every move writes `application_events`), **Pengaturan**
 (profile + weights; saving re-scores all new jobs), **Tambah manual** (paste text and/or a
 screenshot → Claude extracts fields → review → saved through the same dedup + scoring).

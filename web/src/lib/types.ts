@@ -9,6 +9,7 @@ export type JobListItem = {
   title: string;
   company: string | null;
   location: string | null;
+  country: string | null;
   isRemote: boolean | null;
   isPaid: boolean | null;
   workType: WorkType;

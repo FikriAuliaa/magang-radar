@@ -192,3 +192,146 @@ def contains_keyword(text: str, keyword: str) -> bool:
     if not kw:
         return False
     return re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", text.lower()) is not None
+
+
+# ----------------------------------------------------------------------------- country
+# Detects the country of a free-text location ("Sidoarjo, Jawa Timur" -> "Indonesia").
+# Ported 1:1 to web/src/lib/text.ts (parity cases in tests/fixtures/text_cases.json).
+
+_COUNTRY_NAMES: dict[str, str] = {
+    "indonesia": "Indonesia",
+    "singapore": "Singapore",
+    "malaysia": "Malaysia",
+    "thailand": "Thailand",
+    "philippines": "Philippines",
+    "vietnam": "Vietnam",
+    "viet nam": "Vietnam",
+    "india": "India",
+    "japan": "Japan",
+    "china": "China",
+    "hong kong": "Hong Kong",
+    "taiwan": "Taiwan",
+    "south korea": "South Korea",
+    "korea": "South Korea",
+    "australia": "Australia",
+    "new zealand": "New Zealand",
+    "united states": "United States",
+    "usa": "United States",
+    "united kingdom": "United Kingdom",
+    "england": "United Kingdom",
+    "ireland": "Ireland",
+    "germany": "Germany",
+    "france": "France",
+    "netherlands": "Netherlands",
+    "spain": "Spain",
+    "poland": "Poland",
+    "canada": "Canada",
+    "united arab emirates": "United Arab Emirates",
+    "qatar": "Qatar",
+    "saudi arabia": "Saudi Arabia",
+    "brazil": "Brazil",
+    "mexico": "Mexico",
+}
+# Short codes only count as a whole comma-separated segment ("London, UK"), never inside text.
+_COUNTRY_CODES: dict[str, str] = {
+    "id": "Indonesia",
+    "sg": "Singapore",
+    "my": "Malaysia",
+    "th": "Thailand",
+    "ph": "Philippines",
+    "us": "United States",
+    "u.s.": "United States",
+    "uk": "United Kingdom",
+    "uae": "United Arab Emirates",
+}
+_INDONESIA_PLACES = [
+    "jakarta", "dki", "jabodetabek", "surabaya", "sidoarjo", "gresik", "mojokerto", "pasuruan",
+    "krian", "driyorejo", "waru", "malang", "kediri", "jember", "bandung", "bekasi", "bogor",
+    "depok", "tangerang", "karawang", "cikarang", "cirebon", "semarang", "solo", "surakarta",
+    "yogyakarta", "jogja", "sleman", "bali", "denpasar", "badung", "kuta", "medan", "palembang",
+    "pekanbaru", "batam", "padang", "lampung", "aceh", "makassar", "manado", "balikpapan",
+    "samarinda", "pontianak", "banjarmasin", "morowali", "jawa", "java", "sumatera", "sumatra",
+    "kalimantan", "sulawesi", "papua", "maluku", "nusa tenggara", "banten", "riau",
+]  # fmt: skip
+_CITY_COUNTRY: dict[str, str] = {
+    **dict.fromkeys(_INDONESIA_PLACES, "Indonesia"),
+    **dict.fromkeys(["bangkok", "bkk", "chiang mai"], "Thailand"),
+    **dict.fromkeys(
+        ["kuala lumpur", "selangor", "subang jaya", "petaling jaya", "penang", "johor"], "Malaysia"
+    ),
+    **dict.fromkeys(["manila", "taguig", "makati", "pasig", "cebu", "quezon"], "Philippines"),
+    **dict.fromkeys(["ho chi minh", "hanoi"], "Vietnam"),
+    **dict.fromkeys(
+        [
+            "bangalore",
+            "bengaluru",
+            "mumbai",
+            "delhi",
+            "hyderabad",
+            "pune",
+            "gurgaon",
+            "gurugram",
+            "noida",
+            "chennai",
+        ],
+        "India",
+    ),
+    "tokyo": "Japan",
+    **dict.fromkeys(["shanghai", "beijing", "shenzhen"], "China"),
+    "seoul": "South Korea",
+    **dict.fromkeys(["sydney", "melbourne"], "Australia"),
+    "london": "United Kingdom",
+    "dublin": "Ireland",
+    **dict.fromkeys(["berlin", "munich"], "Germany"),
+    "paris": "France",
+    "amsterdam": "Netherlands",
+    **dict.fromkeys(["toronto", "vancouver", "montreal", "ontario"], "Canada"),
+    "doha": "Qatar",
+    **dict.fromkeys(["dubai", "abu dhabi"], "United Arab Emirates"),
+    **dict.fromkeys(
+        [
+            "san francisco",
+            "new york",
+            "seattle",
+            "mountain view",
+            "palo alto",
+            "menlo park",
+            "sunnyvale",
+            "san jose",
+            "los angeles",
+            "austin",
+            "boston",
+            "chicago",
+            "denver",
+            "atlanta",
+            "washington",
+        ],
+        "United States",
+    ),
+}
+_US_STATE = re.compile(
+    r",\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|IL|IN|IA|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|"
+    r"NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY)\b"
+)
+
+
+def country_from_location(location: str | None) -> str | None:
+    """Best-effort country of a location string; None when unknown (e.g. plain 'Remote')."""
+    if not location or not location.strip():
+        return None
+    lowered = _strip_accents(location).lower()
+    segments = [s.strip(" .") for s in re.split(r"[,;·|()/]|\s-\s", lowered) if s.strip(" .")]
+    for seg in reversed(segments):
+        if seg in _COUNTRY_NAMES:
+            return _COUNTRY_NAMES[seg]
+        if seg in _COUNTRY_CODES:
+            return _COUNTRY_CODES[seg]
+    for name in sorted(_COUNTRY_NAMES, key=len, reverse=True):
+        if contains_keyword(lowered, name):
+            return _COUNTRY_NAMES[name]
+    for place in sorted(_CITY_COUNTRY, key=len, reverse=True):
+        if contains_keyword(lowered, place):
+            return _CITY_COUNTRY[place]
+    if _US_STATE.search(location):
+        return "United States"
+    return None

@@ -53,6 +53,7 @@ class NewJob:
     company: str | None
     company_norm: str
     location: str | None
+    country: str | None
     is_remote: bool | None
     work_type: str
     is_paid: bool | None
@@ -263,12 +264,12 @@ class PgStore:
 
     def insert_job(self, job: NewJob) -> str:
         row = self.conn.execute(
-            "insert into jobs (title, company, company_norm, location, is_remote, work_type, "
-            "is_paid, duration_months, deadline, summary, skills, url, posted_at, first_seen_at, "
-            "last_seen_at, dedup_key, score, score_breakdown) values "
-            "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id::text as id",
+            "insert into jobs (title, company, company_norm, location, country, is_remote, "
+            "work_type, is_paid, duration_months, deadline, summary, skills, url, posted_at, "
+            "first_seen_at, last_seen_at, dedup_key, score, score_breakdown) values "
+            "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id::text as id",
             (
-                job.title, job.company, job.company_norm, job.location, job.is_remote,
+                job.title, job.company, job.company_norm, job.location, job.country, job.is_remote,
                 job.work_type, job.is_paid, job.duration_months, job.deadline, job.summary,
                 job.skills, job.url, job.posted_at, job.seen_at, job.seen_at, job.dedup_key,
                 job.score, Jsonb(job.score_breakdown),

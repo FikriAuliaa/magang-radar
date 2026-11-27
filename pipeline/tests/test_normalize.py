@@ -3,6 +3,7 @@ import pytest
 from magang_radar.normalize import (
     canonical_skill,
     contains_keyword,
+    country_from_location,
     detect_skills,
     normalize_company,
     normalize_skills,
@@ -57,3 +58,27 @@ def test_contains_keyword_is_whole_word():
     assert not contains_keyword("Maintenance Technician", "ai")
     assert contains_keyword("Senior Data Engineer", "data engineer")
     assert not contains_keyword("anything", "  ")
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("Surabaya, Jawa Timur", "Indonesia"),
+        ("Sidoarjo", "Indonesia"),
+        ("Jakarta Pusat, Jakarta Raya (Jarak jauh)", "Indonesia"),
+        ("Remote - Indonesia", "Indonesia"),
+        ("Bangkok based", "Thailand"),
+        ("Subang Jaya, Selangor, Malaysia", "Malaysia"),
+        ("New York, NY", "United States"),
+        ("Mountain View, California; San Francisco, California", "United States"),
+        ("Toronto, Ontario, Canada", "Canada"),
+        ("London, UK", "United Kingdom"),
+        ("Doha, Qatar ", "Qatar"),
+        ("Remote", None),
+        ("", None),
+        (None, None),
+        ("Hybrid", None),
+    ],
+)
+def test_country_from_location(location, expected):
+    assert country_from_location(location) == expected

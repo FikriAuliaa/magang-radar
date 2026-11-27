@@ -1,26 +1,37 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { type ReactNode, useActionState, useEffect } from "react";
 import { toast } from "sonner";
 
 import { type SettingsState, updateProfile } from "@/app/actions/settings";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Profile } from "@/lib/types";
 
 const WEIGHT_LABELS: [string, string][] = [
-  ["skills", "Skill cocok (penuh jika ≥ 3)"],
+  ["skills", "Skill yang cocok (penuh di 3 skill)"],
   ["title_keywords", "Kata kunci di judul"],
   ["internship", "Lowongan magang"],
-  ["location", "Lokasi cocok / remote"],
+  ["location", "Lokasi cocok atau remote"],
   ["paid", "Berbayar"],
-  ["freshness", "Baru (≤ 3 hari)"],
-  ["deadline", "Deadline masih berlaku"],
-  ["excluded_penalty", "Penalti kata kunci dikecualikan"],
+  ["freshness", "Masih baru (3 hari)"],
+  ["deadline", "Deadline belum lewat"],
+  ["excluded_penalty", "Penalti kata yang dikecualikan"],
 ];
+
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-4 border-t pt-6 md:grid-cols-[14rem_1fr] md:gap-8">
+      <div className="space-y-1">
+        <h2 className="font-medium">{title}</h2>
+        <p className="text-muted-foreground text-sm">{hint}</p>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  );
+}
 
 export function SettingsForm({
   profile,
@@ -50,49 +61,43 @@ export function SettingsForm({
   );
 
   return (
-    <form action={action} className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Profil</CardTitle>
-          <CardDescription>
-            Dipakai untuk menilai kecocokan setiap lowongan. Pisahkan dengan koma.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {listField(
-            "skills",
-            "Skill",
-            profile.skills,
-            "Alias dinormalisasi otomatis, mis. postgres → PostgreSQL.",
-          )}
-          {listField(
-            "keywords",
-            "Kata kunci judul",
-            profile.keywords,
-            "Dicocokkan per kata utuh di judul lowongan.",
-          )}
-          {listField(
-            "excluded_keywords",
-            "Kata kunci dikecualikan",
-            profile.excludedKeywords,
-            "Judul yang mengandung kata ini disaring dan diberi penalti.",
-          )}
-          {listField(
-            "locations",
-            "Lokasi",
-            profile.locations,
-            "Cocok jika lokasi lowongan mengandung salah satunya.",
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Bobot skor</CardTitle>
-          <CardDescription>Bilangan bulat 0–100. Total bobot positif idealnya 100.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="space-y-6">
+      <Section
+        title="Profil"
+        hint="Dipakai untuk menilai seberapa cocok tiap lowongan. Pisahkan dengan koma."
+      >
+        {listField(
+          "skills",
+          "Skill",
+          profile.skills,
+          "Nama alternatif disamakan otomatis, misalnya postgres jadi PostgreSQL.",
+        )}
+        {listField(
+          "keywords",
+          "Kata kunci judul",
+          profile.keywords,
+          "Dicocokkan per kata utuh di judul lowongan.",
+        )}
+        {listField(
+          "excluded_keywords",
+          "Kata yang dikecualikan",
+          profile.excludedKeywords,
+          "Lowongan dengan kata ini di judulnya disaring dan diberi penalti.",
+        )}
+        {listField(
+          "locations",
+          "Lokasi",
+          profile.locations,
+          "Cocok kalau lokasi lowongan mengandung salah satunya.",
+        )}
+      </Section>
+      <Section
+        title="Bobot skor"
+        hint="Angka bulat 0–100. Supaya skor maksimal 100, jumlah bobot selain penalti sebaiknya 100."
+      >
+        <div className="divide-y rounded-lg border">
           {WEIGHT_LABELS.map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between gap-3">
+            <div key={key} className="flex items-center justify-between gap-3 px-3 py-2">
               <Label htmlFor={`w_${key}`} className="font-normal">
                 {label}
               </Label>
@@ -100,21 +105,27 @@ export function SettingsForm({
                 id={`w_${key}`}
                 name={`w_${key}`}
                 type="number"
+                inputMode="numeric"
                 min={0}
                 max={100}
                 step={1}
                 defaultValue={profile.weights[key] ?? 0}
-                className="w-20 text-right"
+                className="h-8 w-16 text-right tabular-nums"
                 disabled={readOnly}
               />
             </div>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
       {!readOnly && (
-        <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan…" : "Simpan & nilai ulang"}
-        </Button>
+        <div className="flex items-center gap-3 border-t pt-6">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Menyimpan…" : "Simpan perubahan"}
+          </Button>
+          <p className="text-muted-foreground text-xs">
+            Semua lowongan yang belum ditinjau akan dinilai ulang.
+          </p>
+        </div>
       )}
     </form>
   );

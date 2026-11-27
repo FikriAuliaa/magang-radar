@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { JobListItem } from "@/lib/types";
-import { JobCard } from "./job-card";
+import { JobRow } from "./job-row";
 
 /** The "Hari ini" list, shared by / and /demo. */
 export function TodayView({
-  header,
+  intro,
   filters,
   jobs,
   total,
@@ -15,7 +15,7 @@ export function TodayView({
   hrefFor,
   actionsFor,
 }: {
-  header: ReactNode;
+  intro: ReactNode;
   filters: ReactNode;
   jobs: JobListItem[];
   total?: number;
@@ -23,39 +23,37 @@ export function TodayView({
   hrefFor: (job: JobListItem) => string;
   actionsFor?: (job: JobListItem) => ReactNode;
 }) {
+  const count = total ?? jobs.length;
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Hari ini</h1>
-        {header}
-      </div>
+    <div className="space-y-5">
+      <header className="space-y-1.5">
+        <h1 className="text-2xl font-semibold tracking-tight">Hari ini</h1>
+        {intro}
+      </header>
       {filters}
       {jobs.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">
-          Tidak ada lowongan baru yang cocok dengan filter ini.
+        <p className="text-muted-foreground rounded-lg border border-dashed px-6 py-10 text-center text-sm">
+          Tidak ada lowongan yang cocok dengan filter ini.
         </p>
       ) : (
-        <>
-          <p className="text-muted-foreground text-sm">
-            {total ?? jobs.length} lowongan, diurutkan dari skor tertinggi
-          </p>
-          <div className="grid gap-3 md:grid-cols-2">
+        <section aria-label={`${count} lowongan`}>
+          <ul className="bg-card divide-y rounded-lg border">
             {jobs.map((job) => (
-              <JobCard key={job.id} job={job} href={hrefFor(job)} actions={actionsFor?.(job)} />
+              <JobRow key={job.id} job={job} href={hrefFor(job)} actions={actionsFor?.(job)} />
             ))}
-          </div>
+          </ul>
           {moreHref && (
-            <div className="flex justify-center">
+            <div className="mt-4 flex justify-center">
               <Link
                 href={moreHref}
                 scroll={false}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
               >
-                Tampilkan lebih banyak ({jobs.length} dari {total})
+                Tampilkan lagi · {jobs.length} dari {count}
               </Link>
             </div>
           )}
-        </>
+        </section>
       )}
     </div>
   );

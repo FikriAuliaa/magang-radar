@@ -14,7 +14,7 @@ async function Job({ params }: { params: Promise<{ id: string }> }) {
     <JobDetailView
       job={job}
       backHref="/"
-      actions={<JobActions jobId={job.id} url={job.url} triage={job.triage} compact={false} />}
+      actions={<JobActions jobId={job.id} url={job.url} triage={job.triage} />}
     />
   );
 }

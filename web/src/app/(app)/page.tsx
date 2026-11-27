@@ -2,10 +2,10 @@ import { Suspense } from "react";
 
 import { JobActions } from "@/components/job-actions";
 import { JobFilters } from "@/components/job-filters";
-import { RunStatus } from "@/components/run-status";
+import { TodayIntro } from "@/components/run-status";
 import { ListSkeleton } from "@/components/skeletons";
 import { TodayView } from "@/components/today-view";
-import { getLastRun, getSourceNames, getTodayJobs } from "@/lib/queries";
+import { getCountries, getLastRun, getSourceNames, getTodayJobs } from "@/lib/queries";
 
 type SP = Record<string, string | string[] | undefined>;
 const PAGE = 60;
@@ -13,7 +13,7 @@ const PAGE = 60;
 function moreLink(sp: SP, limit: number): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(sp))
-    if (typeof v === "string" && k !== "limit") params.set(k, v);
+    if (typeof v === "string" && v && k !== "limit") params.set(k, v);
   params.set("limit", String(limit));
   return `/?${params}`;
 }
@@ -25,17 +25,25 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const remote = one(sp.remote) === "1";
   const paid = one(sp.paid) === "1";
   const source = one(sp.source) || null;
+  const country = one(sp.country) || null;
   const limit = Math.max(PAGE, Math.min(500, Number(one(sp.limit)) || PAGE));
 
-  const [{ jobs, total }, run, sources] = await Promise.all([
-    getTodayJobs({ minScore, remote, paid, source, limit }),
+  const [{ jobs, total }, run, sources, countries] = await Promise.all([
+    getTodayJobs({ minScore, remote, paid, source, country, limit }),
     getLastRun(),
     getSourceNames(),
+    getCountries(),
   ]);
 
   return (
     <TodayView
-      header={<RunStatus run={run} />}
+      intro={
+        <TodayIntro
+          total={total}
+          run={run}
+          filtered={Boolean(country || source || remote || paid || minScore)}
+        />
+      }
       filters={
         <JobFilters
           action="/"
@@ -43,7 +51,9 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
           remote={remote}
           paid={paid}
           source={source}
+          country={country}
           sources={sources}
+          countries={countries}
         />
       }
       jobs={jobs}
@@ -59,8 +69,8 @@ export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense
       fallback={
-        <div className="space-y-4">
-          <h1 className="text-2xl font-semibold">Hari ini</h1>
+        <div className="space-y-5">
+          <h1 className="text-2xl font-semibold tracking-tight">Hari ini</h1>
           <ListSkeleton />
         </div>
       }

@@ -26,6 +26,60 @@
       "input": ""
     }
   ],
+  "countries": [
+    {
+      "expected": "Indonesia",
+      "input": "Surabaya, Jawa Timur"
+    },
+    {
+      "expected": "Indonesia",
+      "input": "Jakarta Pusat, Jakarta Raya (Jarak jauh)"
+    },
+    {
+      "expected": "Indonesia",
+      "input": "Remote - Indonesia"
+    },
+    {
+      "expected": "Thailand",
+      "input": "Bangkok based"
+    },
+    {
+      "expected": "Malaysia",
+      "input": "Subang Jaya, Selangor, Malaysia"
+    },
+    {
+      "expected": "United States",
+      "input": "New York, NY"
+    },
+    {
+      "expected": "Canada",
+      "input": "Toronto, Ontario, Canada"
+    },
+    {
+      "expected": "United Kingdom",
+      "input": "London, UK"
+    },
+    {
+      "expected": "Philippines",
+      "input": "Taguig, Philippines"
+    },
+    {
+      "expected": null,
+      "input": "Remote"
+    },
+    {
+      "expected": "Indonesia",
+      "input": "Kota Sidoarjo"
+    },
+    {
+      "expected": "France",
+      "input": "Café Ñandú, Paris"
+    },
+    {
+      "expected": null,
+      "input": ""
+    }
+  ],
   "keywords": [
     {
       "expected": true,

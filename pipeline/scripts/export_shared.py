@@ -20,6 +20,7 @@ from magang_radar.dedup import title_similarity
 from magang_radar.normalize import (
     _SKILL_ALIASES,
     contains_keyword,
+    country_from_location,
     normalize_company,
     normalize_title,
 )
@@ -55,6 +56,21 @@ SIMILARITY_PAIRS = [
     ),
     ("AI Engineer", "AI Engineer"),
 ]
+LOCATIONS = [
+    "Surabaya, Jawa Timur",
+    "Jakarta Pusat, Jakarta Raya (Jarak jauh)",
+    "Remote - Indonesia",
+    "Bangkok based",
+    "Subang Jaya, Selangor, Malaysia",
+    "New York, NY",
+    "Toronto, Ontario, Canada",
+    "London, UK",
+    "Taguig, Philippines",
+    "Remote",
+    "Kota Sidoarjo",
+    "Café Ñandú, Paris",
+    "",
+]
 KEYWORDS = [
     ("AI Engineer Intern", "ai", True),
     ("Maintenance Technician", "ai", None),
@@ -80,6 +96,7 @@ def build_text_cases() -> dict:
             }
             for a, b in SIMILARITY_PAIRS
         ],
+        "countries": [{"input": loc, "expected": country_from_location(loc)} for loc in LOCATIONS],
         "keywords": [
             {"text": t, "keyword": k, "expected": contains_keyword(t, k)} for t, k, _ in KEYWORDS
         ],

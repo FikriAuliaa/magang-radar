@@ -12,7 +12,9 @@ async function Board() {
   return (
     <>
       <p className="text-muted-foreground text-sm">
-        {apps.length} lamaran. Pindahkan kartu dengan tombol panah atau pilihan tahap.
+        {apps.length === 0
+          ? "Belum ada lamaran. Simpan lowongan dari halaman Hari ini untuk mulai melacaknya."
+          : `${apps.length} lamaran. Geser tahapnya lewat tombol panah atau pilihan di kartu.`}
       </p>
       <Kanban apps={apps} />
     </>
@@ -21,8 +23,8 @@ async function Board() {
 
 export default function TrackerPage() {
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Tracker</h1>
+    <div className="space-y-5">
+      <h1 className="text-2xl font-semibold tracking-tight">Tracker</h1>
       <Suspense fallback={<BlockSkeleton className="h-80" />}>
         <Board />
       </Suspense>
