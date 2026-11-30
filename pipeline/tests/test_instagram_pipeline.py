@@ -65,9 +65,10 @@ class FakeMessages:
         )
 
 
-def extractor(*outcomes, max_calls=10):
+def extractor(*outcomes, max_calls=10, images=True):
     client = SimpleNamespace(messages=FakeMessages(outcomes))
-    return LLMExtractor(client=client, max_calls=max_calls), client.messages  # type: ignore[arg-type]
+    ex = LLMExtractor(client=client, max_calls=max_calls, instagram_images=images)  # type: ignore[arg-type]
+    return ex, client.messages
 
 
 def test_caption_with_several_positions_returns_one_job_each():
@@ -100,6 +101,14 @@ def test_images_are_used_only_when_caption_is_not_enough():
         {"type": "url", "url": "https://scontent.example.cdninstagram.com/v/a2.jpg"},
     ]
     assert ex.usage.calls == 2  # both calls count toward MAX_LLM_CALLS
+
+
+def test_images_are_off_by_default():
+    item = media_to_item(posts()[0], "maganginfo_")
+    ex, msgs = extractor([job("Data Intern", company=None)], images=False)
+    assert [j.company for j in ex.extract_many(item, TODAY)] == [None]
+    assert len(msgs.calls) == 1 and ex.usage.calls == 1
+    assert LLMExtractor(client=None).instagram_images is False  # type: ignore[arg-type]
 
 
 def test_image_failure_keeps_caption_result():

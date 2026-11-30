@@ -134,6 +134,10 @@ class LLMExtractor:
     max_calls: int = 150
     model: str = MODEL
     usage: LLMUsage = field(default_factory=LLMUsage)
+    # Off: Instagram's robots.txt blocks Anthropic's URL fetcher ("This URL is disallowed by
+    # the website's robots.txt file"), and downloading the images ourselves is out of scope.
+    # Captions carry the details for the large majority of posts.
+    instagram_images: bool = False
 
     @classmethod
     def from_env(cls, max_calls: int) -> LLMExtractor:
@@ -200,11 +204,11 @@ class LLMExtractor:
         return list(resp.parsed_output.jobs)
 
     def extract_many(self, item: RawItem, today: date) -> list[ExtractedJob]:
-        """Instagram: caption first; only if that is not enough, look at up to 3 images (by URL)."""
+        """Instagram: extract from the caption; optionally retry with up to 3 images by URL."""
         prompt = f"Reference date: {today.isoformat()}\n\n<post>\n{truncate(item.text)}\n</post>"
         jobs = self._parse_list(prompt)
         images = (item.payload.get("image_urls") or [])[:MAX_IMAGES]
-        if images and needs_images(jobs):
+        if self.instagram_images and images and needs_images(jobs):
             content: list[dict] = [
                 {"type": "image", "source": {"type": "url", "url": u}} for u in images
             ]
