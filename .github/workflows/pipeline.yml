@@ -8,7 +8,7 @@ on:
       source:
         description: "Which source to run"
         type: choice
-        options: [all, gmail, greenhouse, lever]
+        options: [all, gmail, greenhouse, lever, instagram]
         default: all
       gmail_since:
         description: "Backfill alert emails since YYYY-MM-DD (empty = since last run)"
@@ -41,6 +41,12 @@ jobs:
       GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       GMAIL_LABEL: ${{ vars.GMAIL_LABEL || 'job-alerts' }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_USER_ID: ${{ vars.IG_USER_ID }}
+      META_APP_ID: ${{ vars.META_APP_ID }}
+      GRAPH_API_VERSION: ${{ vars.GRAPH_API_VERSION || 'v27.0' }}
+      INSTAGRAM_ENABLED: ${{ vars.INSTAGRAM_ENABLED || 'true' }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
       PUSH_MIN_SCORE: ${{ vars.PUSH_MIN_SCORE || '60' }}
@@ -66,7 +72,7 @@ jobs:
           args=()
           case "$IN_SOURCE" in
             ""|all) ;;
-            gmail|greenhouse|lever) args+=(--source "$IN_SOURCE") ;;
+            gmail|greenhouse|lever|instagram) args+=(--source "$IN_SOURCE") ;;
             *) echo "invalid source: $IN_SOURCE" >&2; exit 2 ;;
           esac
           if [ -n "$IN_GMAIL_SINCE" ]; then
