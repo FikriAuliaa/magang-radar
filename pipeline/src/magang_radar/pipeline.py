@@ -41,6 +41,7 @@ class SourceStats:
     jobs_merged: int = 0
     merged_before_llm: int = 0
     skipped: int = 0
+    no_jobs: int = 0
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -97,68 +98,116 @@ def _process_item(
                 st.merged_before_llm += 1
                 return
 
+    today = now.astimezone(WIB).date()
     cached = pending.payload.get("_extraction")
+
+    # Instagram: one post can hold several positions -> several jobs, all traced to the post.
+    if item.source_kind == "instagram":
+        if cached and "jobs" in cached:
+            jobs = [ExtractedJob.model_validate(j) for j in cached["jobs"]]
+            st.cached += 1
+        else:
+            jobs = extractor.extract_many(item, today)
+            st.extracted += 1
+        link = item.payload.get("permalink") or item.url
+        with store.transaction():
+            for ex in jobs:
+                _upsert_job(
+                    store,
+                    finalize(item, ex),
+                    item,
+                    pending,
+                    link,
+                    profile,
+                    now,
+                    since,
+                    st,
+                    new_jobs,
+                )
+            store.mark_processed(
+                pending.raw_item_id, {"jobs": [j.model_dump(mode="json") for j in jobs]}
+            )
+        if not jobs:
+            st.no_jobs += 1
+        return
+
     if cached:
         ex = ExtractedJob.model_validate(cached)
         st.cached += 1
     else:
-        ex = extractor.extract(item, now.astimezone(WIB).date())
+        ex = extractor.extract(item, today)
         st.extracted += 1
-    job = finalize(item, ex)
-    company_norm = normalize_company(job.company)
-
     with store.transaction():
-        match = find_duplicate(
-            job.company,
-            job.title,
-            store.candidates(company_norm, since),
+        _upsert_job(
+            store, finalize(item, ex), item, pending, item.url, profile, now, since, st, new_jobs
         )
-        if match:
-            store.touch_job(match.job_id, now)
-            job_id = match.job_id
-            st.jobs_merged += 1
-        else:
-            score, breakdown = score_job(
-                ScoreInput(
-                    title=job.title,
-                    location=job.location,
-                    is_remote=job.is_remote,
-                    work_type=job.work_type,
-                    is_paid=job.is_paid,
-                    deadline=job.deadline,
-                    skills=job.skills,
-                    posted_at=item.posted_at,
-                    first_seen_at=now,
-                ),
-                profile,
-                now,
-            )
-            job_id = store.insert_job(
-                NewJob(
-                    title=job.title,
-                    company=job.company,
-                    company_norm=company_norm,
-                    location=job.location,
-                    country=country_from_location(job.location),
-                    is_remote=job.is_remote,
-                    work_type=job.work_type,
-                    is_paid=job.is_paid,
-                    duration_months=job.duration_months,
-                    deadline=job.deadline,
-                    summary=job.summary_id,
-                    skills=job.skills,
-                    url=job.url,
-                    posted_at=item.posted_at,
-                    seen_at=now,
-                    dedup_key=make_dedup_key(job.company, job.title),
-                    score=score,
-                    score_breakdown=breakdown,
-                )
-            )
-            st.jobs_new += 1
-            new_jobs.append(TopJob(job.title, job.company, score))
-        store.add_job_source(job_id, pending.raw_item_id, pending.source_id, item.url)
         store.mark_processed(pending.raw_item_id, ex.model_dump(mode="json"))
+
+
+def _upsert_job(
+    store: Store,
+    job: ExtractedJob,
+    item: RawItem,
+    pending: PendingItem,
+    link: str | None,
+    profile: Profile,
+    now: datetime,
+    since: datetime,
+    st: SourceStats,
+    new_jobs: list[TopJob],
+) -> str:
+    """Merge into an existing job (same company, similar title, 30 days) or insert a scored one.
+
+    Either way, record lineage: which raw item (and link) this job was seen in.
+    """
+    company_norm = normalize_company(job.company)
+    match = find_duplicate(job.company, job.title, store.candidates(company_norm, since))
+    if match:
+        store.touch_job(match.job_id, now)
+        job_id = match.job_id
+        st.jobs_merged += 1
+    else:
+        score, breakdown = score_job(
+            ScoreInput(
+                title=job.title,
+                location=job.location,
+                is_remote=job.is_remote,
+                work_type=job.work_type,
+                is_paid=job.is_paid,
+                deadline=job.deadline,
+                skills=job.skills,
+                posted_at=item.posted_at,
+                first_seen_at=now,
+            ),
+            profile,
+            now,
+        )
+        job_id = store.insert_job(
+            NewJob(
+                title=job.title,
+                company=job.company,
+                company_norm=company_norm,
+                location=job.location,
+                country=country_from_location(job.location),
+                is_remote=job.is_remote,
+                work_type=job.work_type,
+                is_paid=job.is_paid,
+                duration_months=job.duration_months,
+                deadline=job.deadline,
+                summary=job.summary_id,
+                skills=job.skills,
+                url=job.url,
+                posted_at=item.posted_at,
+                seen_at=now,
+                dedup_key=make_dedup_key(job.company, job.title),
+                score=score,
+                score_breakdown=breakdown,
+            )
+        )
+        st.jobs_new += 1
+        new_jobs.append(TopJob(job.title, job.company, score))
+    store.add_job_source(job_id, pending.raw_item_id, pending.source_id, link)
+    return job_id
 
 
 def run_pipeline(

@@ -70,6 +70,31 @@ class EmailJobList(BaseModel):
     jobs: list[EmailJobStub]
 
 
+INSTAGRAM_RULES = """
+
+This posting is an Instagram post from a job-information account.
+- Extract from the caption. Ignore the account's disclaimer, hashtags, and calls to \
+follow, like, share or tag.
+- One post can list several positions. Return one entry per position; positions share \
+the company, location, deadline and application details stated for the post.
+- If the post is not a job or internship opening (tips, promotion, event, webinar), \
+return an empty list.
+- url: the registration link, or "mailto:<address>" when applying is by email. Never use \
+the Instagram post link as url.
+"""
+
+MAX_IMAGES = 3
+
+
+class ExtractedJobList(BaseModel):
+    jobs: list[ExtractedJob]
+
+
+def needs_images(jobs: list[ExtractedJob]) -> bool:
+    """Caption alone was not enough: no positions, or a position without company/title."""
+    return not jobs or any(not j.company or not j.title.strip() for j in jobs)
+
+
 class ExtractionError(Exception):
     """The posting could not be extracted (recorded in raw_items.error)."""
 
@@ -80,6 +105,7 @@ class BudgetExhausted(Exception):
 
 class Extractor(Protocol):
     def extract(self, item: RawItem, today: date) -> ExtractedJob: ...
+    def extract_many(self, item: RawItem, today: date) -> list[ExtractedJob]: ...
 
 
 def truncate(text: str, limit: int = MAX_INPUT_CHARS) -> str:
@@ -147,6 +173,52 @@ class LLMExtractor:
             raise ExtractionError(f"no structured output (stop_reason={resp.stop_reason})")
         return resp.parsed_output
 
+    def _parse_list(self, content: list[dict] | str) -> list[ExtractedJob]:
+        if self.usage.calls >= self.max_calls:
+            raise BudgetExhausted(f"MAX_LLM_CALLS={self.max_calls} reached")
+        self.usage.calls += 1
+        try:
+            resp = self.client.messages.parse(
+                model=self.model,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                system=SYSTEM_PROMPT + INSTAGRAM_RULES,
+                messages=[{"role": "user", "content": content}],
+                output_format=ExtractedJobList,
+                output_config={"effort": "low"},
+            )
+        except anthropic.APIStatusError as exc:
+            self.usage.failures += 1
+            raise ExtractionError(f"API {exc.status_code}: {exc.message}") from exc
+        except anthropic.APIConnectionError as exc:
+            self.usage.failures += 1
+            raise ExtractionError(f"connection error: {exc}") from exc
+        self.usage.input_tokens += resp.usage.input_tokens
+        self.usage.output_tokens += resp.usage.output_tokens
+        if resp.stop_reason in ("refusal", "max_tokens") or resp.parsed_output is None:
+            self.usage.failures += 1
+            raise ExtractionError(f"no structured output (stop_reason={resp.stop_reason})")
+        return list(resp.parsed_output.jobs)
+
+    def extract_many(self, item: RawItem, today: date) -> list[ExtractedJob]:
+        """Instagram: caption first; only if that is not enough, look at up to 3 images (by URL)."""
+        prompt = f"Reference date: {today.isoformat()}\n\n<post>\n{truncate(item.text)}\n</post>"
+        jobs = self._parse_list(prompt)
+        images = (item.payload.get("image_urls") or [])[:MAX_IMAGES]
+        if images and needs_images(jobs):
+            content: list[dict] = [
+                {"type": "image", "source": {"type": "url", "url": u}} for u in images
+            ]
+            content.append({"type": "text", "text": prompt + "\n\nThe post's images are attached."})
+            try:
+                with_images = self._parse_list(content)
+            except ExtractionError as exc:
+                # Instagram image URLs expire or may refuse fetching; keep the caption result.
+                log.warning("image extraction failed, using caption result: %s", exc)
+                return jobs
+            if len(with_images) >= len(jobs):
+                jobs = with_images
+        return jobs
+
     def split_email(self, text: str) -> list[dict]:
         """Split an alert email with an unknown layout into job stubs (counts toward the cap)."""
         if self.usage.calls >= self.max_calls:
@@ -181,7 +253,10 @@ class HeuristicExtractor:
     """Offline extractor from source hints + regex. Deterministic; never raises for valid items."""
 
     def extract(self, item: RawItem, today: date) -> ExtractedJob:
-        title = item.title_hint or item.text.strip().splitlines()[0][:200]
+        title = (
+            item.title_hint
+            or (item.payload.get("caption") or item.text).strip().splitlines()[0][:200]
+        )
         haystack = f"{title}\n{item.payload.get('commitment') or ''}"
         work_type: WorkType = "internship" if _INTERN_RE.search(haystack) else "unknown"
         return ExtractedJob(
@@ -197,3 +272,9 @@ class HeuristicExtractor:
             summary_id=None,
             url=item.url,
         )
+
+    def extract_many(self, item: RawItem, today: date) -> list[ExtractedJob]:
+        """Offline: one job if the caption looks like an internship post, else none."""
+        if not _INTERN_RE.search(item.text):
+            return []
+        return [self.extract(item, today)]
