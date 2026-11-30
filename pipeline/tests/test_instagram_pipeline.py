@@ -246,3 +246,16 @@ def test_instagram_post_merges_into_job_from_greenhouse():
 def test_raw_item_type_is_unchanged_for_other_sources():
     item = RawItem(source_kind="lever", source_name="lever", text="x", title_hint="Data Intern")
     assert item.payload.get("permalink") is None
+
+
+def test_post_without_registration_link_still_counts_as_linked_in_quality():
+    store = MemoryStore()
+    ex = ScriptedExtractor({"18001": [job("Data Analyst Intern", url=None)]})
+    res = run_pipeline(
+        store,
+        [StaticSource("instagram", "instagram", [ig_item(posts()[0], "maganginfo_")])],
+        ex,
+        now=NOW,
+    )
+    missing = next(c for c in res.quality["checks"] if c["name"] == "missing_company_or_url")
+    assert missing["status"] == "pass" and missing["value"] == 0

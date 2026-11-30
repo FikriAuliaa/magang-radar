@@ -113,7 +113,14 @@ def instagram_source(
         log.warning("IG_USER_ID/IG_ACCESS_TOKEN not set, skipping instagram source")
         return None
     client = GraphClient(user_id, token, os.environ.get("GRAPH_API_VERSION") or "v27.0")
-    return InstagramSource(store, client, keywords, excluded_keywords)
+    return InstagramSource(
+        store,
+        client,
+        keywords,
+        excluded_keywords,
+        app_id=os.environ.get("META_APP_ID"),
+        app_secret=os.environ.get("META_APP_SECRET"),
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

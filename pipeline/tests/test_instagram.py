@@ -195,3 +195,64 @@ def test_token_never_leaks_into_errors():
 )
 def test_normalize_username(raw, expected):
     assert normalize_username(raw) == expected
+
+
+def debug_transport(data, calls):
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path.endswith("/debug_token"):
+            assert request.url.params["access_token"] == "APP|SECRET"
+            return httpx.Response(200, json={"data": data})
+        return httpx.Response(200, json=load("page1.json"))
+
+    return httpx.MockTransport(handler)
+
+
+def make_with_token(data):
+    calls: list[str] = []
+    client = GraphClient("1784", TOKEN, http=httpx.Client(transport=debug_transport(data, calls)))
+    store = MemoryStore()
+    store.ig_accounts = [acc(1, "maganginfo_", last="18003")]
+    src = InstagramSource(
+        store, client, ["data"], ["senior"], app_id="APP", app_secret="SECRET",
+        sleep=lambda s: None, now=lambda: NOW,
+    )  # fmt: skip
+    return src, calls
+
+
+def test_page_token_that_never_expires_is_reported_without_warning():
+    far = int(datetime(2027, 2, 28, tzinfo=UTC).timestamp())
+    src, _ = make_with_token(
+        {
+            "type": "PAGE",
+            "is_valid": True,
+            "expires_at": 0,
+            "data_access_expires_at": far,
+            "scopes": ["instagram_basic"],
+        }
+    )
+    res = src.fetch()
+    assert res.token == {
+        "type": "PAGE",
+        "is_valid": True,
+        "expires_at": None,
+        "data_access_expires_at": "2027-02-28T00:00:00+00:00",
+        "scopes": ["instagram_basic"],
+    }
+    assert res.warnings == [] and res.fetched == 2
+
+
+def test_data_access_expiring_soon_warns_but_still_fetches():
+    soon = int(datetime(2026, 12, 5, tzinfo=UTC).timestamp())
+    src, _ = make_with_token(
+        {"type": "PAGE", "is_valid": True, "expires_at": 0, "data_access_expires_at": soon}
+    )
+    res = src.fetch()
+    assert any("data access expires in 5 days" in w for w in res.warnings) and res.fetched == 2
+
+
+def test_invalid_token_detected_up_front_skips_all_accounts():
+    src, calls = make_with_token({"type": "PAGE", "is_valid": False})
+    res = src.fetch()
+    assert res.token_invalid and res.fetched == 0
+    assert calls == ["/v27.0/debug_token"]

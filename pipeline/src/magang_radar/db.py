@@ -330,8 +330,11 @@ class PgStore:
     def quality_counts(self, since: datetime) -> QualityCounts:
         row = self._one(
             "select count(*) filter (where last_seen_at >= %s) as touched, "
+            # A job has a link if it has an application url or any source link (e.g. the
+            # Instagram post it came from, when the post gives no registration link).
             "count(*) filter (where last_seen_at >= %s and (coalesce(company, '') = '' "
-            "or coalesce(url, '') = '')) as missing, "
+            "or (coalesce(url, '') = '' and not exists (select 1 from job_sources js "
+            "where js.job_id = jobs.id and coalesce(js.url, '') <> '')))) as missing, "
             "count(*) filter (where triage = 'new' and deadline < (now() at time zone "
             "'Asia/Jakarta')::date) as stale from jobs",
             (since, since),
@@ -507,7 +510,13 @@ class MemoryStore:
 
     def quality_counts(self, since: datetime) -> QualityCounts:
         touched = [j for j in self.jobs.values() if j["last_seen_at"] >= since]
-        missing = sum(1 for j in touched if not j["company"] or not j["url"])
+        linked = {jid for jid, _, _, url in self.job_sources if url}
+        missing = sum(
+            1
+            for jid, j in self.jobs.items()
+            if j["last_seen_at"] >= since
+            and (not j["company"] or (not j["url"] and jid not in linked))
+        )
         today = datetime.now(ZoneInfo("Asia/Jakarta")).date()
         stale = sum(
             1

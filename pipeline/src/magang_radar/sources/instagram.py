@@ -32,6 +32,7 @@ ACCOUNT_DELAY_S = 1.0
 MEDIA_FIELDS = "id,caption,media_type,media_url,permalink,timestamp,children{media_url,media_type}"
 
 RATE_LIMIT_CODES = {4, 17, 32, 613}
+TOKEN_WARN_DAYS = 14
 TOKEN_INVALID_CODE = 190
 USERNAME_RE = re.compile(r"^[a-z0-9._]{1,30}$")
 _TOKEN_RE = re.compile(r"(access_token=)[^&\s\"']+")
@@ -139,6 +140,32 @@ class GraphClient:
             raise GraphError(None, None, "response has no business_discovery")
         return bd
 
+    def token_info(self, app_id: str, app_secret: str) -> dict[str, Any]:
+        """debug_token metadata: type, validity, expiry, data-access expiry, scopes."""
+        try:
+            resp = self.http.get(
+                f"{GRAPH_HOST}/{self.version}/debug_token",
+                params={"input_token": self.token, "access_token": f"{app_id}|{app_secret}"},
+            )
+            body = resp.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise GraphError(None, None, f"debug_token failed: {redact(str(exc))}") from None
+        if "error" in body:
+            e = body["error"]
+            raise GraphError(e.get("code"), e.get("error_subcode"), str(e.get("message", "")))
+        d = body.get("data") or {}
+
+        def iso(ts: int | None) -> str | None:
+            return datetime.fromtimestamp(ts, UTC).isoformat() if ts else None
+
+        return {
+            "type": d.get("type"),
+            "is_valid": bool(d.get("is_valid")),
+            "expires_at": iso(d.get("expires_at")),  # None = never
+            "data_access_expires_at": iso(d.get("data_access_expires_at")),
+            "scopes": sorted(d.get("scopes") or []),
+        }
+
     def account_info(self, username: str) -> AccountInfo:
         bd = self.discover(username, limit=1)
         return AccountInfo(
@@ -208,6 +235,25 @@ class InstagramFetch(FetchResult):
     warnings: list[str] | None = None
     token_invalid: bool = False
     rate_limited: bool = False
+    token: dict[str, Any] | None = None
+
+
+def token_warnings(info: dict[str, Any], now: datetime) -> list[str]:
+    """Human-readable warnings for an invalid token or one expiring within TOKEN_WARN_DAYS."""
+    if not info.get("is_valid"):
+        return ["Instagram access token is invalid; renew it (see Pengaturan)."]
+    out = []
+    for key, what in (
+        ("expires_at", "token expires"),
+        ("data_access_expires_at", "data access expires"),
+    ):
+        if info.get(key):
+            days = (datetime.fromisoformat(info[key]) - now).days
+            if days < TOKEN_WARN_DAYS:
+                out.append(
+                    f"Instagram {what} in {max(days, 0)} days ({info[key][:10]}); renew the token."
+                )
+    return out
 
 
 class InstagramSource(Source):
@@ -220,6 +266,8 @@ class InstagramSource(Source):
         keywords: list[str],
         excluded_keywords: list[str],
         name: str = "instagram",
+        app_id: str | None = None,
+        app_secret: str | None = None,
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
@@ -228,6 +276,8 @@ class InstagramSource(Source):
         self.client = client
         self.keywords = keywords
         self.excluded = excluded_keywords
+        self.app_id = app_id
+        self.app_secret = app_secret
         self.sleep = sleep
         self.now = now
 
@@ -252,6 +302,17 @@ class InstagramSource(Source):
 
     def fetch(self) -> InstagramFetch:
         result = InstagramFetch(warnings=[])
+        if self.app_id and self.app_secret:
+            try:
+                result.token = self.client.token_info(self.app_id, self.app_secret)
+            except GraphError as exc:
+                result.warnings.append(f"Could not check the Instagram token: {exc.message}")
+            if result.token:
+                result.warnings.extend(token_warnings(result.token, self.now()))
+                if not result.token["is_valid"]:
+                    result.token_invalid = True
+                    result.errors.append("token invalid")
+                    return result
         accounts = [a for a in self.store.instagram_accounts() if a.get("enabled", True)]
         for i, acc in enumerate(accounts):
             if i:

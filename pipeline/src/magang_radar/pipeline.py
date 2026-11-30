@@ -44,6 +44,7 @@ class SourceStats:
     no_jobs: int = 0
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    token: dict[str, Any] | None = None
 
 
 @dataclass
@@ -253,6 +254,7 @@ def run_pipeline(
             st.errors.extend(res.errors)
             st.skipped = getattr(res, "skipped", 0)
             st.warnings.extend(getattr(res, "warnings", None) or [])
+            st.token = getattr(res, "token", None)
             if res.errors:
                 status = "partial"
             st.raw_new = store.insert_raw_items(row[0], res.items)
