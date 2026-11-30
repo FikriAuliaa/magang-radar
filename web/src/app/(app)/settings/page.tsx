@@ -6,6 +6,7 @@ import { PushSettings } from "@/components/push-settings";
 import { Section, SettingsForm } from "@/components/settings-form";
 import { BlockSkeleton } from "@/components/skeletons";
 import { InstagramAccounts, TokenStatus } from "@/components/instagram-settings";
+import { canDispatch } from "@/lib/github";
 import { getInstagramAccounts, getInstagramTokenStatus, getProfile } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Pengaturan" };
@@ -13,9 +14,12 @@ export const metadata: Metadata = { title: "Pengaturan" };
 async function InstagramSection() {
   const [accounts, token] = await Promise.all([getInstagramAccounts(), getInstagramTokenStatus()]);
   return (
-    <Section title="Instagram" aside="Akun info magang yang dibaca tiap pagi.">
+    <Section
+      title="Instagram"
+      aside="Tempel username atau link profil akun info lowongan. Postingannya dibaca tiap pagi."
+    >
       <TokenStatus status={token} />
-      <InstagramAccounts accounts={accounts} />
+      <InstagramAccounts accounts={accounts} canRunNow={canDispatch()} />
     </Section>
   );
 }

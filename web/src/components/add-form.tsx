@@ -66,7 +66,7 @@ function Footer({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-3 border-t pt-5">{children}</div>;
 }
 
-export function AddForm() {
+export function AddForm({ initialUrl = "" }: { initialUrl?: string }) {
   const [extractState, extractAction, extracting] = useActionState<ExtractState, FormData>(
     extractManual,
     {
@@ -299,7 +299,13 @@ export function AddForm() {
             htmlFor="url"
             hint="Opsional. Hanya disimpan, tidak dibuka."
           >
-            <Input id="url" name="url" type="url" placeholder="https://instagram.com/p/…" />
+            <Input
+              id="url"
+              name="url"
+              type="url"
+              placeholder="https://instagram.com/p/…"
+              defaultValue={initialUrl}
+            />
           </Field>
           <Field label="Akun sumber" htmlFor="account" hint="Opsional.">
             <Input id="account" name="account" placeholder="@infolokerjatim" />
