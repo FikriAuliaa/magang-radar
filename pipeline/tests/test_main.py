@@ -40,3 +40,17 @@ def test_build_sources_respects_selection(monkeypatch):
         "greenhouse",
         "lever",
     ]
+
+
+def test_instagram_source_needs_token_and_can_be_disabled(monkeypatch):
+    from magang_radar.db import MemoryStore
+
+    store = MemoryStore()
+    monkeypatch.delenv("GMAIL_ADDRESS", raising=False)
+    monkeypatch.delenv("IG_ACCESS_TOKEN", raising=False)
+    monkeypatch.setenv("IG_USER_ID", "17841412911937457")
+    assert cli.build_sources("instagram", [], store=store) == []
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "token")
+    assert [s.name for s in cli.build_sources("instagram", [], store=store)] == ["instagram"]
+    monkeypatch.setenv("INSTAGRAM_ENABLED", "false")
+    assert cli.build_sources("instagram", [], store=store) == []

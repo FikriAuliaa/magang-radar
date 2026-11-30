@@ -40,7 +40,9 @@ class SourceStats:
     jobs_new: int = 0
     jobs_merged: int = 0
     merged_before_llm: int = 0
+    skipped: int = 0
     errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -200,6 +202,8 @@ def run_pipeline(
                 continue
             st.fetched, st.kept = res.fetched, len(res.items)
             st.errors.extend(res.errors)
+            st.skipped = getattr(res, "skipped", 0)
+            st.warnings.extend(getattr(res, "warnings", None) or [])
             if res.errors:
                 status = "partial"
             st.raw_new = store.insert_raw_items(row[0], res.items)
@@ -246,6 +250,7 @@ def run_pipeline(
                 fetched_by_source={n: per_source[n].fetched for n in active},
                 previous_fetched_by_source=store.previous_fetch_counts(),
                 stale_new=counts.stale_new,
+                source_warnings=[w for s in per_source.values() for w in s.warnings],
             )
         )
         if quality["status"] == "fail":

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Status = Literal["pass", "warn", "fail"]
@@ -20,6 +20,7 @@ class QualityInputs:
     fetched_by_source: dict[str, int]
     previous_fetched_by_source: dict[str, int]
     stale_new: int
+    source_warnings: list[str] = field(default_factory=list)
 
 
 def _pct(part: int, whole: int) -> float:
@@ -78,6 +79,11 @@ def run_checks(q: QualityInputs) -> dict[str, Any]:
             f"{q.stale_new} jobs past their deadline are still triage='new'",
         )
     )
+
+    if q.source_warnings:
+        checks.append(
+            _check("source_warnings", "warn", q.source_warnings, "; ".join(q.source_warnings))
+        )
 
     statuses = {c["status"] for c in checks}
     overall: Status = "fail" if "fail" in statuses else "warn" if "warn" in statuses else "pass"

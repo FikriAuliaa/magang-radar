@@ -1,0 +1,44 @@
+{
+  "business_discovery": {
+    "username": "maganginfo_",
+    "name": "Info Magang",
+    "followers_count": 120345,
+    "media_count": 812,
+    "media": {
+      "data": [
+        {
+          "id": "18001",
+          "caption": "[OPEN INTERNSHIP] PT Contoh Data Nusantara membuka 3 posisi magang:\n1. Data Analyst Intern\n2. Data Engineer Intern\n3. UI/UX Designer Intern\n\nLokasi: Surabaya (hybrid)\nDurasi: 6 bulan, ada uang saku\nDeadline: 15 Desember 2026\nDaftar: https://forms.example.com/contoh-data atau email rekrutmen@contohdata.example\n\nDisclaimer: @maganginfo_ hanya membagikan informasi, tidak memungut biaya.\n#magang #internship #surabaya",
+          "media_type": "CAROUSEL_ALBUM",
+          "permalink": "https://www.instagram.com/p/FAKE18001/",
+          "timestamp": "2026-11-29T03:00:00+0000",
+          "children": {
+            "data": [
+              { "media_url": "https://scontent.example.cdninstagram.com/v/a1.jpg", "media_type": "IMAGE", "id": "c1" },
+              { "media_url": "https://scontent.example.cdninstagram.com/v/a2.jpg", "media_type": "IMAGE", "id": "c2" },
+              { "media_url": "https://scontent.example.cdninstagram.com/v/a3.mp4", "media_type": "VIDEO", "id": "c3" }
+            ]
+          }
+        },
+        {
+          "id": "18002",
+          "caption": "Beauty Advisor Intern - PT Kosmetik Rekaan. Senior mentor akan membimbing. Jakarta. #magang",
+          "media_type": "IMAGE",
+          "media_url": "https://scontent.example.cdninstagram.com/v/b1.jpg",
+          "permalink": "https://www.instagram.com/p/FAKE18002/",
+          "timestamp": "2026-11-28T09:00:00+0000"
+        },
+        {
+          "id": "18003",
+          "caption": "Tips lolos interview magang! Simak videonya sampai habis ya. Follow @maganginfo_",
+          "media_type": "VIDEO",
+          "media_url": "https://scontent.example.cdninstagram.com/v/c1.mp4",
+          "permalink": "https://www.instagram.com/reel/FAKE18003/",
+          "timestamp": "2026-11-28T05:00:00+0000"
+        }
+      ],
+      "paging": { "cursors": { "after": "CURSOR_PAGE_2" } }
+    }
+  },
+  "id": "17841412911937457"
+}

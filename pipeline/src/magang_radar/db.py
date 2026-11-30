@@ -102,6 +102,16 @@ class Store(Protocol):
     def quality_counts(self, since: datetime) -> QualityCounts: ...
     def push_subscriptions(self) -> list[dict[str, Any]]: ...
     def delete_push_subscription(self, endpoint: str) -> None: ...
+    def instagram_accounts(self) -> list[dict[str, Any]]: ...
+    def update_instagram_account(
+        self,
+        account_id: int,
+        *,
+        status: str,
+        error: str | None,
+        last_media_id: str | None,
+        checked_at: datetime,
+    ) -> None: ...
 
 
 # --------------------------------------------------------------------------- Postgres
@@ -336,6 +346,27 @@ class PgStore:
         with self.conn.transaction():
             self.conn.execute("delete from push_subscriptions where endpoint = %s", (endpoint,))
 
+    def instagram_accounts(self) -> list[dict[str, Any]]:
+        return self._all(
+            "select id, username, enabled, last_media_id from instagram_accounts order by id"
+        )
+
+    def update_instagram_account(
+        self,
+        account_id: int,
+        *,
+        status: str,
+        error: str | None,
+        last_media_id: str | None,
+        checked_at: datetime,
+    ) -> None:
+        with self.conn.transaction():
+            self.conn.execute(
+                "update instagram_accounts set last_status = %s, last_error = %s, "
+                "last_media_id = %s, last_checked_at = %s where id = %s",
+                (status, error, last_media_id, checked_at, account_id),
+            )
+
 
 # --------------------------------------------------------------------------- in-memory
 
@@ -350,6 +381,7 @@ class MemoryStore:
             "gmail-job-alerts": (1, True),
             "greenhouse": (2, True),
             "lever": (3, True),
+            "instagram": (5, True),
         }
     )
     existing_hashes: set[str] = field(default_factory=set)
@@ -358,6 +390,7 @@ class MemoryStore:
     job_sources: list[tuple[str, int, int, str | None]] = field(default_factory=list)
     runs: list[dict[str, Any]] = field(default_factory=list)
     subscriptions: list[dict[str, Any]] = field(default_factory=list)
+    ig_accounts: list[dict[str, Any]] = field(default_factory=list)
     _ids: Iterator[int] = field(default_factory=lambda: itertools.count(1))
 
     @contextmanager
@@ -488,3 +521,24 @@ class MemoryStore:
 
     def delete_push_subscription(self, endpoint: str) -> None:
         self.subscriptions = [s for s in self.subscriptions if s["endpoint"] != endpoint]
+
+    def instagram_accounts(self) -> list[dict[str, Any]]:
+        return [dict(a) for a in self.ig_accounts]
+
+    def update_instagram_account(
+        self,
+        account_id: int,
+        *,
+        status: str,
+        error: str | None,
+        last_media_id: str | None,
+        checked_at: datetime,
+    ) -> None:
+        for a in self.ig_accounts:
+            if a["id"] == account_id:
+                a.update(
+                    last_status=status,
+                    last_error=error,
+                    last_media_id=last_media_id,
+                    last_checked_at=checked_at,
+                )

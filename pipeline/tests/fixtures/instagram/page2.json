@@ -1,0 +1,30 @@
+{
+  "business_discovery": {
+    "username": "maganginfo_",
+    "name": "Info Magang",
+    "followers_count": 120345,
+    "media_count": 812,
+    "media": {
+      "data": [
+        {
+          "id": "17990",
+          "caption": "Magang Machine Learning di Startup Fiktif, remote, berbayar. Kirim CV ke karir@startupfiktif.example sebelum 10 Desember 2026.",
+          "media_type": "IMAGE",
+          "media_url": "https://scontent.example.cdninstagram.com/v/d1.jpg",
+          "permalink": "https://www.instagram.com/p/FAKE17990/",
+          "timestamp": "2026-11-27T02:00:00+0000"
+        },
+        {
+          "id": "17980",
+          "caption": "Postingan lama yang sudah pernah diambil.",
+          "media_type": "IMAGE",
+          "media_url": "https://scontent.example.cdninstagram.com/v/e1.jpg",
+          "permalink": "https://www.instagram.com/p/FAKE17980/",
+          "timestamp": "2026-11-26T02:00:00+0000"
+        }
+      ],
+      "paging": { "cursors": { "after": "CURSOR_PAGE_3" } }
+    }
+  },
+  "id": "17841412911937457"
+}
