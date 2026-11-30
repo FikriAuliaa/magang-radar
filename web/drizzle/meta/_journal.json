@@ -22,6 +22,20 @@
       "when": 1795791691308,
       "tag": "0002_profile_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796028806555,
+      "tag": "0003_instagram_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796028806987,
+      "tag": "0004_instagram_seed",
+      "breakpoints": true
     }
   ]
 }

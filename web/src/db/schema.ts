@@ -49,6 +49,12 @@ export const applicationStage = pgEnum("application_stage", [
   "rejected",
 ]);
 export const runStatus = pgEnum("run_status", ["running", "success", "partial", "failed"]);
+export const instagramStatus = pgEnum("instagram_status", [
+  "ok",
+  "not_found",
+  "not_business",
+  "error",
+]);
 
 // ---------- score weights ----------
 
@@ -238,3 +244,17 @@ export const pipelineRuns = pgTable(
   },
   (t) => [index("pipeline_runs_started_at_idx").on(t.startedAt)],
 );
+
+/** Instagram accounts read through the official Graph API (Business Discovery). Managed in Pengaturan. */
+export const instagramAccounts = pgTable("instagram_accounts", {
+  id: serial("id").primaryKey(),
+  /** Without "@", lowercase. */
+  username: text("username").notNull().unique(),
+  label: text("label"),
+  enabled: boolean("enabled").notNull().default(true),
+  lastMediaId: text("last_media_id"),
+  lastCheckedAt: tstz("last_checked_at"),
+  lastStatus: instagramStatus("last_status"),
+  lastError: text("last_error"),
+  createdAt: tstz("created_at").notNull().defaultNow(),
+});

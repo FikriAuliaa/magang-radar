@@ -7,7 +7,7 @@ import "dotenv/config";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 
-import { DEFAULT_WEIGHTS, profile, sources } from "./schema";
+import { DEFAULT_WEIGHTS, instagramAccounts, profile, sources } from "./schema";
 
 const db = drizzle({ client: neon(process.env.DATABASE_URL!) });
 
@@ -50,13 +50,18 @@ const SOURCES: (typeof sources.$inferInsert)[] = [
   { kind: "greenhouse", name: "greenhouse", config: { config_file: "companies.yaml" } },
   { kind: "lever", name: "lever", config: { config_file: "companies.yaml" } },
   { kind: "manual", name: "manual", config: {} },
-  { kind: "instagram", name: "instagram", config: {}, enabled: false },
+  { kind: "instagram", name: "instagram", config: { api: "graph-business-discovery" } },
 ];
 
 async function main() {
   const p = await db.insert(profile).values(PROFILE).onConflictDoNothing().returning();
   const s = await db.insert(sources).values(SOURCES).onConflictDoNothing().returning();
-  console.log(`seed: profile +${p.length}, sources +${s.length}`);
+  const ig = await db
+    .insert(instagramAccounts)
+    .values({ username: "maganginfo_", label: "Info magang" })
+    .onConflictDoNothing()
+    .returning();
+  console.log(`seed: profile +${p.length}, sources +${s.length}, instagram accounts +${ig.length}`);
 }
 
 main().catch((err) => {
