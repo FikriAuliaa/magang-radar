@@ -150,6 +150,22 @@ export function InsightView({ data }: { data: InsightData }) {
         </ol>
       </Section>
 
+      {data.instagramAccounts.length > 0 && (
+        <Section
+          label="Instagram"
+          finding={`@${data.instagramAccounts[0].account} paling berguna: ${data.instagramAccounts[0].count} lowongan.`}
+        >
+          <ol className="space-y-1 text-sm">
+            {data.instagramAccounts.map((a) => (
+              <li key={a.account} className="flex justify-between gap-3">
+                <span className="truncate">@{a.account}</span>
+                <span className="text-muted-foreground font-mono">{a.count}</span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+
       <Section
         label="Lamaran"
         finding={

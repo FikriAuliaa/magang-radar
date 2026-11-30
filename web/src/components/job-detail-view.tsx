@@ -182,9 +182,7 @@ export function JobDetailView({
         </p>
         <ul className="space-y-1 text-sm">
           {job.sourceLinks
-            .filter(
-              (s, i, all) => s.url && all.findIndex((o) => o.source === s.source && o.url) === i,
-            )
+            .filter((s, i, all) => s.url && all.findIndex((o) => o.url === s.url) === i)
             .map((s, i) => (
               <li key={i}>
                 <a
@@ -193,7 +191,8 @@ export function JobDetailView({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-0.5 underline underline-offset-4"
                 >
-                  Buka di {sourceLabel(s.source)} <ArrowUpRight className="size-3.5" />
+                  Buka di {sourceLabel(s.source)}
+                  {s.account && ` (@${s.account})`} <ArrowUpRight className="size-3.5" />
                 </a>
               </li>
             ))}

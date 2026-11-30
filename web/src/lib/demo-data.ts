@@ -116,7 +116,7 @@ const SEEDS: Seed[] = [
     skills: ["SQL", "Python", "Looker", "Excel"],
     summary:
       "Membuat dashboard dan analisis penjualan untuk klien ritel. Magang 3 bulan di Surabaya.",
-    sources: [["manual", "manual"]],
+    sources: [["instagram", "instagram"]],
   },
   {
     title: "AI Engineer Intern",
@@ -263,13 +263,21 @@ export function buildDemo(now: Date): Demo {
       matchedSkills: breakdown.components.skills.matched ?? [],
       firstSeenAt: seen.toISOString(),
       sources: [...new Set(s.sources.map(([name]) => name))],
+      igPost: s.sources.some(([name]) => name === "instagram")
+        ? { username: "infomagang.demo", url: null }
+        : null,
       triage: "new",
       summary: s.summary,
       durationMonths: s.months ?? null,
       postedAt: seen.toISOString(),
       lastSeenAt: now.toISOString(),
       scoreBreakdown: breakdown,
-      sourceLinks: s.sources.map(([source, kind]) => ({ source, kind, url: null })),
+      sourceLinks: s.sources.map(([source, kind]) => ({
+        source,
+        kind,
+        url: null,
+        account: source === "instagram" ? "infomagang.demo" : null,
+      })),
       application: null,
     };
   });
@@ -352,6 +360,10 @@ export function buildDemo(now: Date): Demo {
       ],
       funnel: { saved: 6, applied: 5, interview: 2, offer: 0, rejected: 1, responded: 3 },
       runs,
+      instagramAccounts: [
+        { account: "infomagang.demo", count: 11 },
+        { account: "loker.surabaya.demo", count: 6 },
+      ],
     },
   };
 }

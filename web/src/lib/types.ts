@@ -20,6 +20,8 @@ export type JobListItem = {
   matchedSkills: string[];
   firstSeenAt: string;
   sources: string[];
+  /** The Instagram post this job was first seen in, if any. */
+  igPost: { username: string; url: string | null } | null;
   triage: "new" | "saved" | "dismissed";
 };
 
@@ -29,7 +31,7 @@ export type JobDetail = JobListItem & {
   postedAt: string | null;
   lastSeenAt: string;
   scoreBreakdown: ScoreBreakdown | null;
-  sourceLinks: { source: string; kind: string; url: string | null }[];
+  sourceLinks: { source: string; kind: string; url: string | null; account: string | null }[];
   application: { id: number; stage: Stage } | null;
 };
 
@@ -86,4 +88,28 @@ export type InsightData = {
     jobsNew: number;
     durationSec: number | null;
   }[];
+  instagramAccounts: { account: string; count: number }[];
+};
+
+export type InstagramAccount = {
+  id: number;
+  username: string;
+  label: string | null;
+  enabled: boolean;
+  lastStatus: "ok" | "not_found" | "not_business" | "error" | null;
+  lastError: string | null;
+  lastCheckedAt: string | null;
+};
+
+/** From the last run that ran the Instagram source. */
+export type InstagramTokenStatus = {
+  checkedAt: string;
+  token: {
+    type: string | null;
+    is_valid: boolean;
+    expires_at: string | null;
+    data_access_expires_at: string | null;
+  } | null;
+  warnings: string[];
+  errors: string[];
 };

@@ -5,9 +5,20 @@ import { CvCheck } from "@/components/cv-check";
 import { PushSettings } from "@/components/push-settings";
 import { Section, SettingsForm } from "@/components/settings-form";
 import { BlockSkeleton } from "@/components/skeletons";
-import { getProfile } from "@/lib/queries";
+import { InstagramAccounts, TokenStatus } from "@/components/instagram-settings";
+import { getInstagramAccounts, getInstagramTokenStatus, getProfile } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Pengaturan" };
+
+async function InstagramSection() {
+  const [accounts, token] = await Promise.all([getInstagramAccounts(), getInstagramTokenStatus()]);
+  return (
+    <Section title="Instagram" aside="Akun info magang yang dibaca tiap pagi.">
+      <TokenStatus status={token} />
+      <InstagramAccounts accounts={accounts} />
+    </Section>
+  );
+}
 
 async function ProfileSection() {
   return <SettingsForm profile={await getProfile()} />;
@@ -22,6 +33,9 @@ export default function SettingsPage() {
       </Section>
       <Suspense fallback={<BlockSkeleton className="h-96" />}>
         <ProfileSection />
+      </Suspense>
+      <Suspense fallback={<BlockSkeleton className="h-48" />}>
+        <InstagramSection />
       </Suspense>
       <Section title="Notifikasi" aside="Kabar tiap pagi kalau ada yang cocok.">
         <PushSettings />

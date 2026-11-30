@@ -7,6 +7,7 @@ import { TodayView } from "@/components/today-view";
 import { buildInbox } from "@/lib/inbox";
 import {
   getCountries,
+  getInstagramTokenStatus,
   getLastRun,
   getProfile,
   getSourceNames,
@@ -14,6 +15,7 @@ import {
   getTodayJobs,
 } from "@/lib/queries";
 import { TodayAside } from "@/components/today-aside";
+import { TokenBanner } from "@/components/token-banner";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -28,13 +30,14 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
   const q = (one(sp.q) ?? "").trim().slice(0, 80);
   const filtered = Boolean(q || country || source || remote || paid || minScore);
 
-  const [{ jobs, total }, run, sources, countries, stages, profile] = await Promise.all([
+  const [{ jobs, total }, run, sources, countries, stages, profile, igToken] = await Promise.all([
     getTodayJobs({ minScore, remote, paid, source, country, q, limit: 400 }),
     getLastRun(),
     getSourceNames(),
     getCountries(),
     getStageCounts(),
     getProfile(),
+    getInstagramTokenStatus(),
   ]);
   const inbox = buildInbox(jobs);
 
@@ -66,6 +69,7 @@ async function Today({ searchParams }: { searchParams: Promise<SP> }) {
       }
       hrefBase="/jobs/"
       interactive
+      banner={<TokenBanner status={igToken} />}
       aside={<TodayAside stages={stages} fields={profile.fields} base="" interactive />}
     />
   );

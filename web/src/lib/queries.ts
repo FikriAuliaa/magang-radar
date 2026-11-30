@@ -8,6 +8,8 @@ import { skillInsights } from "./insight";
 import type {
   ApplicationItem,
   InsightData,
+  InstagramAccount,
+  InstagramTokenStatus,
   JobDetail,
   JobListItem,
   Profile,
@@ -39,6 +41,7 @@ function toListItem(r: Row): JobListItem {
     matchedSkills: breakdown?.components?.skills?.matched ?? [],
     firstSeenAt: iso(r.first_seen_at)!,
     sources: (r.sources as string[]) ?? [],
+    igPost: (r.ig_post as JobListItem["igPost"]) ?? null,
     triage: r.triage as JobListItem["triage"],
   };
 }
@@ -57,7 +60,12 @@ export async function getTodayJobs(f: JobFilters): Promise<{ jobs: JobListItem[]
   await requireAuth();
   const { rows } = await db().execute(sql`
     select j.*, coalesce(array_agg(distinct s.name) filter (where s.name is not null), '{}') as sources,
-      count(*) over () as total
+      count(*) over () as total,
+      (select json_build_object('username', r.payload->'item'->'payload'->>'username', 'url', js2.url)
+         from job_sources js2
+         join sources s2 on s2.id = js2.source_id and s2.name = 'instagram'
+         join raw_items r on r.id = js2.raw_item_id
+        where js2.job_id = j.id order by r.fetched_at limit 1) as ig_post
     from jobs j
     left join job_sources js on js.job_id = j.id
     left join sources s on s.id = js.source_id
@@ -109,7 +117,8 @@ export async function getJob(id: string): Promise<JobDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { rows } = await db().execute(sql`
     select j.*, a.id as app_id, a.stage as app_stage,
-      coalesce((select json_agg(json_build_object('source', s.name, 'kind', s.kind, 'url', js.url) order by s.id)
+      coalesce((select json_agg(json_build_object('source', s.name, 'kind', s.kind, 'url', js.url,
+                  'account', (select r.payload->'item'->'payload'->>'username' from raw_items r where r.id = js.raw_item_id)) order by s.id)
                 from job_sources js join sources s on s.id = js.source_id where js.job_id = j.id), '[]') as source_links
     from jobs j left join applications a on a.job_id = j.id
     where j.id = ${id}`);
@@ -172,7 +181,7 @@ const WINDOW_DAYS = 30;
 export async function getInsight(): Promise<InsightData> {
   await requireAuth();
   const since = sql`now() - make_interval(days => ${WINDOW_DAYS})`;
-  const [skills, weekly, companies, funnel, runs, totals, profile] = await Promise.all([
+  const [skills, weekly, companies, funnel, runs, totals, profile, igAccounts] = await Promise.all([
     db().execute(sql`
       select skill, count(*)::int as count
       from jobs, unnest(skills) as skill
@@ -209,6 +218,13 @@ export async function getInsight(): Promise<InsightData> {
       from pipeline_runs order by started_at desc limit 30`),
     db().execute(sql`select count(*)::int as n from jobs where first_seen_at >= ${since}`),
     db().execute(sql`select skills from profile where id = 1`),
+    db().execute(sql`
+      select r.payload->'item'->'payload'->>'username' as account, count(distinct js.job_id)::int as count
+      from job_sources js
+      join sources s on s.id = js.source_id and s.name = 'instagram'
+      join raw_items r on r.id = js.raw_item_id
+      where r.fetched_at >= ${since}
+      group by 1 order by count desc`),
   ]);
   const f = funnel.rows[0] ?? {};
   return {
@@ -239,6 +255,10 @@ export async function getInsight(): Promise<InsightData> {
         durationSec: r.duration_sec == null ? null : Number(r.duration_sec),
       }))
       .reverse(),
+    instagramAccounts: igAccounts.rows.map((r) => ({
+      account: r.account as string,
+      count: Number(r.count),
+    })),
   };
 }
 
@@ -249,4 +269,41 @@ export async function getStageCounts(): Promise<Record<string, number>> {
     sql`select stage, count(*)::int as n from applications group by stage`,
   );
   return Object.fromEntries(rows.map((r) => [r.stage as string, Number(r.n)]));
+}
+
+export async function getInstagramAccounts(): Promise<InstagramAccount[]> {
+  await requireAuth();
+  const { rows } = await db().execute(sql`
+    select id, username, label, enabled, last_status, last_error, last_checked_at
+    from instagram_accounts order by created_at, id`);
+  return rows.map((r) => ({
+    id: Number(r.id),
+    username: r.username as string,
+    label: (r.label as string) ?? null,
+    enabled: Boolean(r.enabled),
+    lastStatus: (r.last_status as InstagramAccount["lastStatus"]) ?? null,
+    lastError: (r.last_error as string) ?? null,
+    lastCheckedAt: iso(r.last_checked_at),
+  }));
+}
+
+export async function getInstagramTokenStatus(): Promise<InstagramTokenStatus | null> {
+  await requireAuth();
+  const { rows } = await db().execute(sql`
+    select started_at, stats->'sources'->'instagram' as ig
+    from pipeline_runs where stats->'sources' ? 'instagram'
+    order by started_at desc limit 1`);
+  const r = rows[0];
+  if (!r) return null;
+  const ig = (r.ig ?? {}) as {
+    token?: InstagramTokenStatus["token"];
+    warnings?: string[];
+    errors?: string[];
+  };
+  return {
+    checkedAt: iso(r.started_at)!,
+    token: ig.token ?? null,
+    warnings: ig.warnings ?? [],
+    errors: ig.errors ?? [],
+  };
 }

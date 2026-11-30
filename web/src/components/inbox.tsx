@@ -75,6 +75,7 @@ function Row({
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
           <JobMeta job={job} />
           <MatchLine matched={job.matchedSkills} />
+          {job.igPost && <IgLabel post={job.igPost} />}
         </p>
       </div>
       {interactive && (
@@ -103,6 +104,22 @@ function Row({
         </div>
       )}
     </li>
+  );
+}
+
+function IgLabel({ post }: { post: NonNullable<JobListItem["igPost"]> }) {
+  const label = `Instagram · @${post.username}`;
+  return post.url ? (
+    <a
+      href={post.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-muted-foreground hover:text-foreground"
+    >
+      {label} ↗
+    </a>
+  ) : (
+    <span className="text-muted-foreground">{label}</span>
   );
 }
 

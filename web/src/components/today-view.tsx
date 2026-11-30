@@ -13,6 +13,7 @@ export function TodayView({
   hrefBase,
   interactive,
   aside,
+  banner,
 }: {
   intro: ReactNode;
   filters: ReactNode;
@@ -21,11 +22,13 @@ export function TodayView({
   hrefBase: string;
   interactive: boolean;
   aside?: ReactNode;
+  banner?: ReactNode;
 }) {
   const nothing = !inbox.featured.length && !inbox.groups.length && !inbox.low.length;
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="max-w-3xl min-w-0 space-y-6">
+        {banner}
         <header className="space-y-1">
           <p className="text-muted-foreground text-sm first-letter:uppercase">{longToday()}</p>
           {intro}
